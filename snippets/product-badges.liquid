@@ -1,0 +1,108 @@
+{%- doc -%}
+  Renders the ribbons on a product card. Every ribbon comes from product data:
+  sold out from stock, "New" and "Best seller" from membership of the collections chosen in the
+  theme settings, and the discount from the compare-at price. The wording of each ribbon comes
+  from the theme settings; a blank field falls back to the translated default.
+  A sold-out product shows only that ribbon. Any other product shows every ribbon that applies,
+  always in the order new, best seller, discount.
+
+  @param {object} product - The product on the card
+
+  @example
+  {% render 'product-badges', product: product %}
+{%- enddoc -%}
+
+{%- liquid
+  assign discount_label = ''
+  assign is_new = false
+  assign is_best_seller = false
+
+  if product.available
+    assign collection_handles = product.collections | map: 'handle'
+
+    if settings.show_new_badge
+      assign new_handle = settings.new_badge_collection.handle | default: 'overall-new-arrivals'
+      if collection_handles contains new_handle
+        assign is_new = true
+      endif
+    endif
+
+    if settings.show_best_seller_badge
+      assign best_seller_handle = settings.best_seller_badge_collection.handle | default: 'best-sellers'
+      if collection_handles contains best_seller_handle
+        assign is_best_seller = true
+      endif
+    endif
+
+    if settings.show_sale_badge
+      # The same option whose price and compare-at price the card shows
+      assign variant = product.selected_or_first_available_variant
+      if variant.compare_at_price > variant.price
+        assign percent = variant.compare_at_price | minus: variant.price | times: 100.0 | divided_by: variant.compare_at_price | round
+        if percent > 0
+          if settings.sale_badge_text != blank
+            assign discount_label = settings.sale_badge_text | replace: '[percent]', percent | escape
+          else
+            assign discount_label = 'content.sale_percent_off' | t: percent: percent
+          endif
+        endif
+      endif
+    endif
+  endif
+
+  if product.available == false
+    if settings.sold_out_badge_text != blank
+      assign sold_out_label = settings.sold_out_badge_text | escape
+    else
+      assign sold_out_label = 'content.product_badge_sold_out' | t
+    endif
+  endif
+
+  if is_new
+    if settings.new_badge_text != blank
+      assign new_label = settings.new_badge_text | escape
+    else
+      assign new_label = 'content.product_badge_new' | t
+    endif
+  endif
+
+  if is_best_seller
+    if settings.best_seller_badge_text != blank
+      assign best_seller_label = settings.best_seller_badge_text | escape
+    else
+      assign best_seller_label = 'content.product_badge_best_seller' | t
+    endif
+  endif
+-%}
+
+{%- if product.available == false or is_new or is_best_seller or discount_label != blank -%}
+  <div
+    class="product-badges product-badges--ribbons product-badges--{{ settings.badge_position }}"
+    style="
+      --badge-font-family: var(--font-{{ settings.badge_font_family }}--family);
+      --badge-font-weight: var(--font-{{ settings.badge_font_family }}--weight);
+      --badge-text-transform: {{ settings.badge_text_transform }};
+    "
+  >
+    {%- if product.available == false -%}
+      <span class="product-badges__badge product-badges__ribbon color-custom-badge-sold-out">
+        {{- sold_out_label -}}
+      </span>
+    {%- endif -%}
+    {%- if is_new -%}
+      <span class="product-badges__badge product-badges__ribbon color-custom-badge-new">
+        {{- new_label -}}
+      </span>
+    {%- endif -%}
+    {%- if is_best_seller -%}
+      <span class="product-badges__badge product-badges__ribbon color-custom-badge-best-seller">
+        {{- best_seller_label -}}
+      </span>
+    {%- endif -%}
+    {%- if discount_label != blank -%}
+      <span class="product-badges__badge product-badges__ribbon color-custom-badge-sale">
+        {{- discount_label -}}
+      </span>
+    {%- endif -%}
+  </div>
+{%- endif -%}

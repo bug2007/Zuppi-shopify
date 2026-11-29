@@ -33,6 +33,7 @@
     "text": "Text"
   },
   "content": {
+    "product_ribbons": "Product ribbons",
     "banner_background": "Background",
     "banner_subcategories": "Sub-collection buttons",
     "banner_description": "Description",
@@ -229,13 +230,13 @@
     "work_quickly_to_ship": "<p>We will work quickly to ship your order as soon as possible. Once your order has shipped, you will receive an email with further information. Delivery times vary depending on your location.</p>"
   },
   "info": {
+    "sale_badge_text": "[percent] is replaced by each product's discount",
     "banner_default_image": "Used by collections that have no image of their own.",
     "banner_menu": "The buttons are the items nested under the current collection in this menu. To change them, edit the menu in your store admin.",
     "banner_collection": "The page this entry applies to. Its sub-collections use it too, unless they have their own entry.",
     "banner_description_text": "Leave empty to use the description of the collection.",
     "loop_duration": "Time for one full loop. A lower number scrolls faster.",
-    "countdown_end": "Year-month-day hour:minute, for example 2026-12-31 23:59, in your store time zone.",
-    "sale_ribbon_text": "Products with a compare-at price show their discount percentage instead.",
+    "countdown_end": "Year-month-day hour:minute, for example 2026-12-31 23:59, in your store time zone.",
     "actions_display_style": "Icons are always used on mobile",
     "applies_on_image_only": "Applies to images only",
     "aspect_ratio_adjusted": "Adjusted in some layouts",
@@ -768,6 +769,20 @@
     "below_media": "Below media"
   },
   "settings": {
+    "show_sale_panel_title": "Show collection title",
+    "sale_badge_text": "Discount ribbon wording",
+    "new_badge_text": "New ribbon wording",
+    "best_seller_badge_text": "Best seller ribbon wording",
+    "sold_out_badge_text": "Sold out ribbon wording",
+    "show_sale_badge": "Discount ribbon",
+    "show_new_badge": "New ribbon",
+    "new_badge_collection": "Collection of new products",
+    "show_best_seller_badge": "Best seller ribbon",
+    "best_seller_badge_collection": "Collection of best sellers",
+    "badge_new_background_color": "New ribbon background",
+    "badge_new_text_color": "New ribbon text",
+    "badge_best_seller_background_color": "Best seller ribbon background",
+    "badge_best_seller_text_color": "Best seller ribbon text",
     "banner_default_image": "Default background image",
     "banner_height": "Banner height",
     "show_subcategories": "Show sub-collection buttons",
@@ -812,9 +827,7 @@
     "show_countdown": "Countdown timer",
     "countdown_end": "Sale end date and time",
     "countdown_end_placeholder": "2026-12-31 23:59",
-    "hide_when_sale_ends": "Hide section when the sale ends",
-    "show_sale_ribbon": "Sale ribbon on products",
-    "sale_ribbon_text": "Ribbon text",
+    "hide_when_sale_ends": "Hide section when the sale ends",
     "show_carousel_progress": "Counter and progress bars",
     "accordion": "Accordion",
     "account": "Account",
@@ -846,10 +859,10 @@
     "background_media": "Background media",
     "badge_position": "Position on cards",
     // Color scheme setting for sale badges on product cards
-    "badge_sale_background_color": "Sale badge background",
-    "badge_sale_text_color": "Sale badge text",
-    "badge_sold_out_background_color": "Sold out badge background",
-    "badge_sold_out_text_color": "Sold out badge text",
+    "badge_sale_background_color": "Discount ribbon background",
+    "badge_sale_text_color": "Discount ribbon text",
+    "badge_sold_out_background_color": "Sold out ribbon background",
+    "badge_sold_out_text_color": "Sold out ribbon text",
     // Display type selection for popup content (modal vs drawer)
     "behavior": "Behavior",
     "blog": "Blog",

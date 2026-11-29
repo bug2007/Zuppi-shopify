@@ -219,6 +219,7 @@
           {% if show_panel %}
             {% render 'sale-panel',
               collection: section.settings.collection,
+              show_title: section.settings.show_sale_panel_title,
               show_countdown: show_countdown,
               end_epoch: end_epoch,
               hide_when_ended: section.settings.hide_when_sale_ends
@@ -629,6 +630,13 @@
     },
     {
       "type": "checkbox",
+      "id": "show_sale_panel_title",
+      "label": "t:settings.show_sale_panel_title",
+      "default": true,
+      "visible_if": "{{ section.settings.layout_type == 'carousel' and section.settings.show_sale_panel }}"
+    },
+    {
+      "type": "checkbox",
       "id": "show_countdown",
       "label": "t:settings.show_countdown",
       "default": false,
@@ -648,21 +656,6 @@
       "label": "t:settings.hide_when_sale_ends",
       "default": false,
       "visible_if": "{{ section.settings.layout_type == 'carousel' and section.settings.show_countdown }}"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_sale_ribbon",
-      "label": "t:settings.show_sale_ribbon",
-      "default": false,
-      "visible_if": "{{ section.settings.layout_type == 'carousel' }}"
-    },
-    {
-      "type": "text",
-      "id": "sale_ribbon_text",
-      "label": "t:settings.sale_ribbon_text",
-      "info": "t:info.sale_ribbon_text",
-      "default": "Winter Sale",
-      "visible_if": "{{ section.settings.layout_type == 'carousel' and section.settings.show_sale_ribbon }}"
     },
     {
       "type": "checkbox",

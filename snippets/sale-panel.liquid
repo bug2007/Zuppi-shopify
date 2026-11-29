@@ -1,17 +1,24 @@
 {%- doc -%}
-  Renders the promo panel of a sale carousel: the collection image, the collection title and an optional countdown.
+  Renders the promo panel of a sale carousel: the collection image, with an optional collection title and countdown
+  below it. Without either, the image fills the whole panel.
 
   @param {object} collection - The sale collection. May be blank while the section is being set up.
+  @param {boolean} show_title - Whether to render the collection title below the image
   @param {boolean} show_countdown - Whether to render the countdown below the title
   @param {number} end_epoch - The end of the sale as a Unix timestamp in seconds
   @param {boolean} hide_when_ended - Whether the whole section hides when the countdown reaches zero
 
   @example
-  {% render 'sale-panel', collection: section.settings.collection, show_countdown: false, end_epoch: 0, hide_when_ended: false %}
+  {% render 'sale-panel', collection: section.settings.collection, show_title: true, show_countdown: false, end_epoch: 0, hide_when_ended: false %}
 {%- enddoc -%}
 
 {%- liquid
   assign image = collection.image
+
+  assign has_title = false
+  if show_title and collection != blank
+    assign has_title = true
+  endif
 
   # Sale artwork usually has its headline at the top, so crop from the bottom unless a focal point was chosen
   assign focal_point = 'center top'
@@ -51,14 +58,16 @@
     {%- endif -%}
   </a>
 
-  <div class="sale-panel__body">
-    {% if collection != blank %}
-      <p class="sale-panel__title h4">{{ collection.title }}</p>
-    {% endif %}
-    {% if show_countdown %}
-      {% render 'sale-countdown', end_epoch: end_epoch, hide_when_ended: hide_when_ended %}
-    {% endif %}
-  </div>
+  {% if has_title or show_countdown %}
+    <div class="sale-panel__body">
+      {% if has_title %}
+        <p class="sale-panel__title h4">{{ collection.title }}</p>
+      {% endif %}
+      {% if show_countdown %}
+        {% render 'sale-countdown', end_epoch: end_epoch, hide_when_ended: hide_when_ended %}
+      {% endif %}
+    </div>
+  {% endif %}
 </div>
 
 {% stylesheet %}
@@ -96,7 +105,8 @@
     container-type: inline-size;
   }
 
-  .sale-panel__body:empty {
+  /* Nothing left to show, for example once a countdown without a title has ended */
+  .sale-panel__body:not(:has(> :not([hidden]))) {
     display: none;
   }
 

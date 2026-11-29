@@ -1217,6 +1217,66 @@
       },
       {
         "type": "header",
+        "content": "t:content.product_ribbons"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_sale_badge",
+        "label": "t:settings.show_sale_badge",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "sale_badge_text",
+        "label": "t:settings.sale_badge_text",
+        "default": "[percent]% off",
+        "info": "t:info.sale_badge_text",
+        "visible_if": "{{ settings.show_sale_badge }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_new_badge",
+        "label": "t:settings.show_new_badge",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "new_badge_text",
+        "label": "t:settings.new_badge_text",
+        "default": "New",
+        "visible_if": "{{ settings.show_new_badge }}"
+      },
+      {
+        "type": "collection",
+        "id": "new_badge_collection",
+        "label": "t:settings.new_badge_collection"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_best_seller_badge",
+        "label": "t:settings.show_best_seller_badge",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "best_seller_badge_text",
+        "label": "t:settings.best_seller_badge_text",
+        "default": "Best seller",
+        "visible_if": "{{ settings.show_best_seller_badge }}"
+      },
+      {
+        "type": "collection",
+        "id": "best_seller_badge_collection",
+        "label": "t:settings.best_seller_badge_collection"
+      },
+      {
+        "type": "text",
+        "id": "sold_out_badge_text",
+        "label": "t:settings.sold_out_badge_text",
+        "default": "Sold out"
+      },
+      {
+        "type": "header",
         "content": "t:settings.colors"
       },
       {
@@ -1228,7 +1288,8 @@
       {
         "type": "color",
         "id": "badge_sale_text_color",
-        "label": "t:settings.badge_sale_text_color"
+        "label": "t:settings.badge_sale_text_color",
+        "default": "{{ settings.color_palette.foreground }}"
       },
       {
         "type": "color",
@@ -1240,6 +1301,30 @@
         "type": "color",
         "id": "badge_sold_out_text_color",
         "label": "t:settings.badge_sold_out_text_color",
+        "default": "{{ settings.color_palette.foreground }}"
+      },
+      {
+        "type": "color",
+        "id": "badge_new_background_color",
+        "label": "t:settings.badge_new_background_color",
+        "default": "{{ settings.color_palette.color1 }}"
+      },
+      {
+        "type": "color",
+        "id": "badge_new_text_color",
+        "label": "t:settings.badge_new_text_color",
+        "default": "{{ settings.color_palette.background }}"
+      },
+      {
+        "type": "color",
+        "id": "badge_best_seller_background_color",
+        "label": "t:settings.badge_best_seller_background_color",
+        "default": "{{ settings.color_palette.color5 }}"
+      },
+      {
+        "type": "color",
+        "id": "badge_best_seller_text_color",
+        "label": "t:settings.badge_best_seller_text_color",
         "default": "{{ settings.color_palette.foreground }}"
       },
       {

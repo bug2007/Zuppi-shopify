@@ -140,6 +140,8 @@
     "zoom_media": "{{ index }} 미디어 확대/축소"
   },
   "content": {
+    "product_badge_new": "New",
+    "product_badge_best_seller": "Best seller",
     "sale_ends_in": "Ends in",
     "sale_days": "Days",
     "sale_hours": "Hours",

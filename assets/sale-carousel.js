@@ -241,7 +241,6 @@ class SaleCountdown extends Component {
     const section = this.closest('.shopify-section');
     if (!(section instanceof HTMLElement)) return;
 
-    section.querySelectorAll('[data-sale-ribbon-timed]').forEach((ribbon) => ribbon.remove());
     if (this.hasAttribute('data-hide-section')) section.hidden = true;
   }
 }

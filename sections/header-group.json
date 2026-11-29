@@ -18,13 +18,13 @@
           "type": "_announcement",
           "settings": {
             "text": "&nbsp;Free shipping on all orders over €30 · Shop the <a href=\"/collections/all\" title=\"All products\"><em>Zuppi collection</em></a> →&nbsp;",
-            "link": "shopify://collections/all",
+            "link": "",
             "font": "var(--font-body--family)",
-            "font_size": "0.875rem",
-            "weight": "",
+            "font_size": "1rem",
+            "weight": "300",
             "letter_spacing": "normal",
             "case": "none",
-            "text_color": ""
+            "text_color": "{{ settings.color_palette.background }}"
           },
           "blocks": {}
         },
@@ -34,8 +34,8 @@
             "text": "&nbsp;New here? Enjoy 10% off your first Zuppi order&nbsp;",
             "link": "shopify://collections/all",
             "font": "var(--font-body--family)",
-            "font_size": "0.875rem",
-            "weight": "",
+            "font_size": "1rem",
+            "weight": "100",
             "letter_spacing": "normal",
             "case": "none",
             "text_color": ""
@@ -79,7 +79,7 @@
             "background_color": "{{ settings.color_palette.background }}",
             "text_color": "{{ settings.color_palette.foreground }}",
             "type_font_primary_size": "1.125rem",
-            "menu_font_style": "regular",
+            "menu_font_style": "inverse",
             "type_font_primary_link": "body",
             "type_case_primary_link": "uppercase",
             "menu_style": "featured_products",

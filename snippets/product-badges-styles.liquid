@@ -48,4 +48,55 @@
     padding-block: var(--badge-rectangle-padding-block);
     padding-inline: var(--badge-rectangle-padding-inline);
   }
+
+  /* Product card ribbons: stacked against the side of the image, with a notched end */
+  .product-badges.product-badges--ribbons {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    max-width: calc(100% - 52px);
+    z-index: var(--layer-raised);
+    pointer-events: none;
+  }
+
+  .product-badges--ribbons.product-badges--top-left {
+    top: 10px;
+    inset-inline-start: 0;
+  }
+
+  .product-badges--ribbons.product-badges--bottom-left {
+    bottom: 10px;
+    inset-inline-start: 0;
+  }
+
+  .product-badges--ribbons.product-badges--top-right {
+    top: 10px;
+    inset-inline-end: 0;
+    align-items: flex-end;
+  }
+
+  .product-badges__ribbon {
+    display: block;
+    max-width: 100%;
+    padding: 5px 18px 5px 10px;
+    overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%);
+    border-radius: 0;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .product-badges--top-right .product-badges__ribbon,
+  [dir='rtl'] .product-badges--top-left .product-badges__ribbon,
+  [dir='rtl'] .product-badges--bottom-left .product-badges__ribbon {
+    padding: 5px 10px 5px 18px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 8px 50%);
+  }
+
+  [dir='rtl'] .product-badges--top-right .product-badges__ribbon {
+    padding: 5px 18px 5px 10px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%);
+  }
 {% endstylesheet %}
