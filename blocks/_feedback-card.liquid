@@ -1,0 +1,281 @@
+{%- doc -%}
+  The frame of one customer feedback card. The section renders it once for every review, passing the review as
+  closest.metaobject.customer_feedback. The blocks inside read it, and the purchased product comes from the review.
+
+  @example
+  {% content_for 'block', type: '_feedback-card', id: 'static-feedback-card', closest.metaobject.customer_feedback: review %}
+{%- enddoc -%}
+
+{%- liquid
+  assign review = closest.metaobject.customer_feedback
+  assign is_sample = false
+  if review == blank
+    assign is_sample = true
+  endif
+-%}
+{%- liquid
+  assign block_settings = block.settings
+  if block_settings.background_color != blank
+    render 'contrast-override', background_color: block_settings.background_color, section_id: block.id
+  endif
+-%}
+
+{%- if review != blank or is_sample -%}
+  <div
+    class="feedback-card spacing-style border-style gap-style{% if block_settings.background_color != blank %} color-custom-{{ block.id }}{% endif %}{% if block_settings.hover_effect == 'lift' %} feedback-card--lift{% endif %}"
+    style="
+      {% render 'border-override', settings: block_settings %}
+      {% render 'spacing-style', settings: block_settings %}
+      {% render 'gap-style', value: block_settings.card_gap %}
+      --feedback-alignment: {{ block_settings.alignment }};
+    "
+    {{ block.shopify_attributes }}
+  >
+    {% content_for 'blocks', closest.metaobject.customer_feedback: review %}
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .feedback-card {
+    --horizontal-alignment: var(--feedback-alignment, flex-start);
+
+    display: flex;
+    flex-direction: column;
+    align-items: var(--feedback-alignment, flex-start);
+    gap: var(--gap);
+    min-inline-size: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .feedback-card > :is(.text-block, .feedback-group) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .feedback-card:has(> .feedback-product) > .feedback-product {
+    margin-block-start: auto;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .feedback-card--lift {
+      transition:
+        transform var(--animation-speed-medium) var(--animation-easing),
+        box-shadow var(--animation-speed-medium) var(--animation-easing);
+    }
+
+    .feedback-card--lift:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px rgb(var(--color-foreground-rgb) / var(--opacity-10));
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:customer_feedback.card_name",
+  "tag": null,
+  "blocks": [
+    {
+      "type": "_feedback-group"
+    },
+    {
+      "type": "_feedback-avatar"
+    },
+    {
+      "type": "_feedback-name"
+    },
+    {
+      "type": "_feedback-meta"
+    },
+    {
+      "type": "_feedback-stars"
+    },
+    {
+      "type": "_feedback-title"
+    },
+    {
+      "type": "_feedback-text"
+    },
+    {
+      "type": "_feedback-product"
+    },
+    {
+      "type": "text"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "_divider"
+    }
+  ],
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:content.layout"
+    },
+    {
+      "type": "range",
+      "id": "card_gap",
+      "label": "t:settings.gap",
+      "min": 0,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "t:settings.alignment",
+      "options": [
+        {
+          "value": "flex-start",
+          "label": "t:options.direction_start"
+        },
+        {
+          "value": "center",
+          "label": "t:options.direction_center"
+        },
+        {
+          "value": "flex-end",
+          "label": "t:options.direction_end"
+        }
+      ],
+      "default": "flex-start"
+    },
+    {
+      "type": "header",
+      "content": "t:content.appearance"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "placeholder": "t:settings.default"
+    },
+    {
+      "type": "select",
+      "id": "hover_effect",
+      "label": "t:customer_feedback.hover_effect",
+      "options": [
+        {
+          "value": "none",
+          "label": "t:options.none"
+        },
+        {
+          "value": "lift",
+          "label": "t:customer_feedback.hover_lift"
+        }
+      ],
+      "default": "lift"
+    },
+    {
+      "type": "header",
+      "content": "t:content.borders"
+    },
+    {
+      "type": "select",
+      "id": "border",
+      "label": "t:settings.style",
+      "options": [
+        {
+          "value": "none",
+          "label": "t:options.none"
+        },
+        {
+          "value": "solid",
+          "label": "t:options.solid"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "range",
+      "id": "border_width",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "t:settings.thickness",
+      "default": 1,
+      "visible_if": "{{ block.settings.border != 'none' }}"
+    },
+    {
+      "type": "range",
+      "id": "border_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "t:settings.opacity",
+      "default": 100,
+      "visible_if": "{{ block.settings.border != 'none' }}"
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "t:settings.color",
+      "placeholder": "t:settings.default",
+      "visible_if": "{{ block.settings.border != 'none' }}"
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "t:settings.border_radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "t:settings.left",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "t:settings.right",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    }
+  ]
+}
+{% endschema %}

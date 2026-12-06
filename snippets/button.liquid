@@ -20,6 +20,7 @@
   {% endif %}
   class="
     size-style
+    {% if block_settings.style_class == 'button' or block_settings.style_class == 'button-secondary' %}button--sweep{% elsif block_settings.style_class == 'button-unstyled' %}button--link-arrow{% endif %}
     {{ block_settings.style_class }}
     {{ block_settings.style_class }}--{{ block.id }}
   "
@@ -30,5 +31,80 @@
   {%- endif -%}
   {{ block.shopify_attributes }}
 >
-  {{ block_settings.label }}
+  {{ label | default: block_settings.label }}
+  {% if block_settings.style_class == 'button' or block_settings.style_class == 'button-secondary' or block_settings.style_class == 'button-unstyled' %}
+    <span class="button__sweep-arrow" aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span>
+  {% endif %}
 </a>
+
+{% stylesheet %}
+  .button--sweep:is(.button, .button-secondary) {
+    --button-sweep-base: var(--color-primary-button-background);
+    --button-sweep-hover: var(--color-primary-button-hover-background);
+
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    background-color: var(--button-sweep-base);
+  }
+
+  .button--sweep.button-secondary {
+    --button-sweep-base: var(--color-secondary-button-background);
+    --button-sweep-hover: var(--color-secondary-button-hover-background);
+  }
+
+  .button--sweep::before {
+    content: '';
+    position: absolute;
+    inset: var(--button-border-width, 0px);
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--button-sweep-hover);
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 350ms ease;
+  }
+
+  .button--sweep:not([aria-disabled='true']):is(:hover, :focus-visible)::before {
+    clip-path: inset(0);
+  }
+
+  .button--link-arrow.button-unstyled {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    overflow: visible;
+  }
+
+  .button__sweep-arrow {
+    display: inline-flex;
+    flex: 0 0 auto;
+    inline-size: 1.15em;
+    block-size: 1.15em;
+    transition: transform 250ms ease;
+  }
+
+  .button__sweep-arrow svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  :is(.button--sweep, .button--link-arrow):not([aria-disabled='true']):is(:hover, :focus-visible) .button__sweep-arrow {
+    transform: translateX(0.2em);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .button--sweep::before {
+      transition: none;
+    }
+
+    .button__sweep-arrow,
+    :is(.button--sweep, .button--link-arrow):not([aria-disabled='true']):is(:hover, :focus-visible) .button__sweep-arrow {
+      transform: none;
+      transition: none;
+    }
+  }
+{% endstylesheet %}

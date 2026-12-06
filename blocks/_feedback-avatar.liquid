@@ -1,0 +1,138 @@
+{%- doc -%}
+  A circle with the customer's initials. Shopify keeps no profile photos for customers, so initials are used.
+  The color can vary by customer, using the palette colors.
+{%- enddoc -%}
+
+{%- liquid
+  assign review = closest.metaobject.customer_feedback
+  assign is_sample = false
+  if review == blank
+    assign is_sample = true
+  endif
+-%}
+{%- liquid
+  assign block_settings = block.settings
+  capture reviewer
+    render 'feedback-reviewer-name', review: review, is_sample: is_sample
+  endcapture
+  assign reviewer = reviewer | strip
+  assign words = reviewer | split: ' '
+  assign initials = words.first | slice: 0, 1 | upcase
+  if words.size > 1
+    assign last_initial = words.last | slice: 0, 1 | upcase
+    assign initials = initials | append: last_initial
+  endif
+
+  assign background = block_settings.background_color
+  assign foreground = block_settings.text_color | default: settings.color_palette.foreground
+  if block_settings.vary_color
+    assign palette_number = reviewer | size | modulo: 4
+    case palette_number
+      when 0
+        assign background = settings.color_palette.color2
+      when 1
+        assign background = settings.color_palette.color6
+      when 2
+        assign background = settings.color_palette.color3
+      else
+        assign background = settings.color_palette.color5
+    endcase
+    assign foreground = settings.color_palette.foreground
+  endif
+  assign background = background | default: settings.color_palette.color3
+
+  assign radius = '50%'
+  case block_settings.shape
+    when 'rounded'
+      assign radius = '25%'
+    when 'square'
+      assign radius = '0'
+  endcase
+-%}
+
+{%- if review != blank or is_sample -%}
+  <div
+    class="feedback-avatar"
+    style="--feedback-avatar-size: {{ block_settings.size }}px; --feedback-avatar-radius: {{ radius }}; --feedback-avatar-background: {{ background }}; --feedback-avatar-color: {{ foreground }};"
+    {% if block_settings.vary_color %}
+      data-feedback-palette="{{ settings.color_palette.color2 | escape }},{{ settings.color_palette.color6 | escape }},{{ settings.color_palette.color3 | escape }},{{ settings.color_palette.color5 | escape }}"
+    {% endif %}
+    aria-hidden="true"
+    {{ block.shopify_attributes }}
+  >
+    {{- initials | escape -}}
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .feedback-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--feedback-avatar-size);
+    aspect-ratio: 1;
+    border-radius: var(--feedback-avatar-radius);
+    background: var(--feedback-avatar-background);
+    color: var(--feedback-avatar-color);
+    font-size: calc(var(--feedback-avatar-size) * 0.38);
+    font-weight: 700;
+    line-height: 1;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:customer_feedback.avatar_name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "range",
+      "id": "size",
+      "label": "t:settings.size",
+      "min": 32,
+      "max": 120,
+      "step": 2,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "select",
+      "id": "shape",
+      "label": "t:customer_feedback.shape",
+      "options": [
+        {
+          "value": "circle",
+          "label": "t:options.circle"
+        },
+        {
+          "value": "rounded",
+          "label": "t:customer_feedback.shape_rounded"
+        },
+        {
+          "value": "square",
+          "label": "t:options.square"
+        }
+      ],
+      "default": "circle"
+    },
+    {
+      "type": "checkbox",
+      "id": "vary_color",
+      "label": "t:customer_feedback.vary_color",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "visible_if": "{{ block.settings.vary_color == false }}"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "t:settings.text_color",
+      "visible_if": "{{ block.settings.vary_color == false }}"
+    }
+  ]
+}
+{% endschema %}

@@ -277,16 +277,18 @@ p:empty {
 .page-width-wide,
 .page-width-normal,
 .page-width-narrow,
+.page-width-custom,
 .page-width-content {
-  --page-margin: max(16px, var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+  --page-margin: max(var(--mobile-side-spacing, 16px), var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
 }
 
 @media screen and (min-width: 750px) {
   .page-width-wide,
   .page-width-normal,
   .page-width-narrow,
+  .page-width-custom,
   .page-width-content {
-    --page-margin: max(40px, var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+    --page-margin: max(var(--desktop-side-spacing, 40px), var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
   }
 }
 
@@ -304,6 +306,11 @@ p:empty {
 .page-width-narrow {
   /* NOTE: This results in a page width of 1400px because of how we set up margins with grid */
   --page-content-width: var(--narrow-page-width);
+  --page-width: calc(var(--page-content-width) + (var(--page-margin) * 2));
+}
+
+.page-width-custom {
+  --page-content-width: var(--custom-page-width);
   --page-width: calc(var(--page-content-width) + (var(--page-margin) * 2));
 }
 
@@ -391,6 +398,15 @@ p:empty {
   @media screen and (min-width: 750px) {
     padding-inline: var(--page-margin);
   }
+}
+
+/* Align banner content with the page container while its media stays full width. */
+.hero__content-wrapper.banner-content-page-width,
+.banner-content-page-width :is(.slide__content, .layered-slideshow__content) {
+  --banner-content-inset: max(var(--page-margin), (100% - var(--page-content-width)) / 2);
+  padding-inline:
+    max(var(--banner-content-inset), var(--padding-inline-start, 0px))
+    max(var(--banner-content-inset), var(--padding-inline-end, 0px));
 }
 
 /* Some section content break out to full width of the page */

@@ -8,6 +8,13 @@
  * ------------------------------------------------------------
  */
 {
+  "customer_feedback": {
+    "sample_name": "Sample customer",
+    "sample_title": "Absolutely love it",
+    "sample_text": "Example text to preview how a customer review will look in your store.",
+    "verified_buyer": "Verified buyer",
+    "anonymous": "Anonymous"
+  },
   "blocks": {
     "load_video": "Videó betöltése: {{ description }}",
     "sold_out": "Elfogyott",

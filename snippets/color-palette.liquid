@@ -45,7 +45,10 @@
     endcapture
   endif
 
-  if settings.palette_primary_button_background.alpha == 1
+  assign primary_hover_base = settings.palette_primary_button_hover_background | default: settings.palette_primary_button_background
+  assign effective_primary_button_hover_background = settings.palette_primary_button_hover_background | default: effective_primary_button_hover_background
+
+  if primary_hover_base.alpha == 1
     assign primary_hover_background_has_alpha = false
   else
     assign primary_hover_background_has_alpha = true
@@ -64,6 +67,8 @@
     assign effective_primary_button_hover_text = primary_button_hover_contrast
   endif
 
+  assign effective_primary_button_hover_text = settings.palette_primary_button_hover_text | default: effective_primary_button_hover_text
+
   if settings.palette_primary_button_border == settings.palette_primary_button_background
     assign effective_primary_button_hover_border = effective_primary_button_hover_background
   else
@@ -71,6 +76,7 @@
       render 'util-palette-hover-shift', color: settings.palette_primary_button_border
     endcapture
   endif
+  assign effective_primary_button_hover_border = settings.palette_primary_button_hover_border | default: effective_primary_button_hover_border
 %}
 
 {% comment %} Secondary button hover effective values {% endcomment %}
@@ -78,7 +84,10 @@
   capture effective_secondary_button_hover_background
     render 'util-palette-hover-shift', color: settings.palette_secondary_button_background
   endcapture
-  if settings.palette_secondary_button_background.alpha == 1
+  assign secondary_hover_base = settings.palette_secondary_button_hover_background | default: settings.palette_secondary_button_background
+  assign effective_secondary_button_hover_background = settings.palette_secondary_button_hover_background | default: effective_secondary_button_hover_background
+
+  if secondary_hover_base.alpha == 1
     assign secondary_hover_background_has_alpha = false
   else
     assign secondary_hover_background_has_alpha = true
@@ -97,6 +106,8 @@
     assign effective_secondary_button_hover_text = secondary_button_hover_contrast
   endif
 
+  assign effective_secondary_button_hover_text = settings.palette_secondary_button_hover_text | default: effective_secondary_button_hover_text
+
   if settings.palette_secondary_button_border == settings.palette_secondary_button_background
     assign effective_secondary_button_hover_border = effective_secondary_button_hover_background
   else
@@ -104,6 +115,7 @@
       render 'util-palette-hover-shift', color: settings.palette_secondary_button_border
     endcapture
   endif
+  assign effective_secondary_button_hover_border = settings.palette_secondary_button_hover_border | default: effective_secondary_button_hover_border
 %}
 
 {% comment %} Variant hover effective values (smart contrast for fallback text/border) {% endcomment %}

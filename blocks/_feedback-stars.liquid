@@ -1,0 +1,108 @@
+{%- doc -%}
+  The star rating the customer gave, out of five.
+{%- enddoc -%}
+
+{%- liquid
+  assign review = closest.metaobject.customer_feedback
+  assign is_sample = false
+  if review == blank
+    assign is_sample = true
+  endif
+-%}
+{%- liquid
+  assign block_settings = block.settings
+  assign rating = review.rating.value | plus: 0
+  if is_sample
+    assign rating = 5
+  endif
+  assign filled = rating | round
+  assign star_color = block_settings.star_color | default: settings.color_palette.color5
+-%}
+
+{%- if rating > 0 -%}
+  <div
+    class="feedback-stars"
+    style="--feedback-star-size: {{ block_settings.star_size }}px; --feedback-star-color: {{ star_color }};"
+    {{ block.shopify_attributes }}
+  >
+    <span
+      class="feedback-stars__row"
+      role="img"
+      data-feedback-rating-label="{{ 'accessibility.rating' | t: rating: '__rating__' | escape }}"
+      aria-label="{{ 'accessibility.rating' | t: rating: rating }}"
+    >
+      {%- for star in (1..5) -%}
+        <svg
+          class="feedback-stars__star{% if star <= filled %} feedback-stars__star--filled{% endif %}"
+          viewBox="0 0 32 32"
+          aria-hidden="true"
+        >
+          <path d="M31.547 12a.848.848 0 00-.677-.577l-9.427-1.376-4.224-8.532a.847.847 0 00-1.516 0l-4.218 8.534-9.427 1.355a.847.847 0 00-.467 1.467l6.823 6.664-1.612 9.375a.847.847 0 001.23.893l8.428-4.434 8.432 4.432a.847.847 0 001.229-.894l-1.615-9.373 6.822-6.665a.845.845 0 00.214-.869z" />
+        </svg>
+      {%- endfor -%}
+    </span>
+    {%- if block_settings.show_number -%}
+      <span class="feedback-stars__number" aria-hidden="true">{{ rating | round: 1 }}</span>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .feedback-stars {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+  }
+
+  .feedback-stars__row {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .feedback-stars__star {
+    inline-size: var(--feedback-star-size);
+    block-size: var(--feedback-star-size);
+    fill: var(--feedback-star-color);
+    opacity: 0.25;
+  }
+
+  .feedback-stars__star--filled {
+    opacity: 1;
+  }
+
+  .feedback-stars__number {
+    font-size: var(--font-size--sm);
+    font-weight: 700;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:customer_feedback.stars_name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "range",
+      "id": "star_size",
+      "label": "t:settings.size",
+      "min": 12,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "t:settings.color",
+      "info": "t:customer_feedback.star_color_info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_number",
+      "label": "t:customer_feedback.show_rating_number",
+      "default": false
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,271 @@
+{%- doc -%}
+  The item the customer bought: its photo, name and price, read live from the product linked to the review.
+  Nothing shows when the product has since been removed.
+{%- enddoc -%}
+
+{%- liquid
+  assign review = closest.metaobject.customer_feedback
+  assign is_sample = false
+  if review == blank
+    assign is_sample = true
+  endif
+-%}
+{%- liquid
+  # The product is the one the review was written for. The editor preview borrows a product from the store.
+  assign product = review.product.value
+  if is_sample
+    assign product = collections.all.products.first
+  endif
+  assign block_settings = block.settings
+  assign tag = 'div'
+  if block_settings.link_to_product
+    assign tag = 'a'
+  endif
+  if block_settings.background_color != blank
+    render 'contrast-override', background_color: block_settings.background_color, section_id: block.id
+  endif
+-%}
+
+{%- if is_sample or product != blank -%}
+  <{{ tag }}
+    class="feedback-product{% if block_settings.show_border %} feedback-product--bordered{% endif %}{% if block_settings.background_color != blank %} color-custom-{{ block.id }}{% endif %}"
+    style="--feedback-product-image: {{ block_settings.image_size }}px; --feedback-product-radius: {{ block_settings.corner_radius }}px; --feedback-product-padding: {{ block_settings.padding }}px;"
+    {% if block_settings.link_to_product %}
+      href="{{ product.url }}"
+    {% endif %}
+    {{ block.shopify_attributes }}
+  >
+    {%- if block_settings.show_image -%}
+      <span class="feedback-product__media">
+        {%- if product.featured_media != blank -%}
+          {{
+            product.featured_media
+            | image_url: width: 240
+            | image_tag:
+              widths: '120, 180, 240',
+              sizes: '120px',
+              loading: 'lazy',
+              alt: product.featured_media.alt | default: product.title,
+              class: 'feedback-product__image'
+          }}
+        {%- else -%}
+          {{ 'product-1' | placeholder_svg_tag: 'feedback-product__image' }}
+        {%- endif -%}
+      </span>
+    {%- endif -%}
+    <div class="feedback-product__details">
+      {%- if block_settings.label != blank -%}
+        <span class="feedback-product__label">{{ block_settings.label | escape }}</span>
+      {%- endif -%}
+      {%- if block_settings.show_name -%}
+        <span class="feedback-product__name {{ block_settings.name_preset }}">{{ product.title | escape }}</span>
+      {%- endif -%}
+      {%- if block_settings.show_price -%}
+        <div class="feedback-product__price {{ block_settings.price_preset }}">
+          {%- render 'price', product_resource: product -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </{{ tag }}>
+{%- endif -%}
+
+{% stylesheet %}
+  .feedback-product {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+    inline-size: 100%;
+    min-width: 0;
+    padding: var(--feedback-product-padding);
+    border-radius: var(--feedback-product-radius);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .feedback-product:not([class*='color-custom-']) {
+    background-color: color-mix(in srgb, var(--color-foreground) 5%, transparent);
+  }
+
+  .feedback-product--bordered {
+    border: 1px solid rgb(var(--color-foreground-rgb) / var(--opacity-20));
+  }
+
+  .feedback-product__media {
+    flex: none;
+    inline-size: min(var(--feedback-product-image), 34%);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: calc(var(--feedback-product-radius) * 0.6);
+  }
+
+  .feedback-product__image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .feedback-product__details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-3xs);
+    min-width: 0;
+  }
+
+  .feedback-product__label {
+    font-size: var(--font-size--xs);
+    opacity: 0.7;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .feedback-product__name {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  a.feedback-product:hover .feedback-product__name {
+    text-decoration: underline;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:customer_feedback.product_name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:content.layout"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "t:customer_feedback.label",
+      "info": "t:customer_feedback.label_info",
+      "default": "Reviewed item"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_image",
+      "label": "t:customer_feedback.show_image",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "image_size",
+      "label": "t:settings.size",
+      "min": 40,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 64,
+      "visible_if": "{{ block.settings.show_image }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_name",
+      "label": "t:customer_feedback.show_name",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "name_preset",
+      "label": "t:customer_feedback.name_style",
+      "options": [
+        {
+          "value": "paragraph",
+          "label": "t:options.paragraph"
+        },
+        {
+          "value": "h6",
+          "label": "t:options.h6"
+        },
+        {
+          "value": "h5",
+          "label": "t:options.h5"
+        },
+        {
+          "value": "h4",
+          "label": "t:options.h4"
+        }
+      ],
+      "default": "paragraph",
+      "visible_if": "{{ block.settings.show_name }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price",
+      "label": "t:customer_feedback.show_price",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "price_preset",
+      "label": "t:customer_feedback.price_style",
+      "options": [
+        {
+          "value": "paragraph",
+          "label": "t:options.paragraph"
+        },
+        {
+          "value": "h6",
+          "label": "t:options.h6"
+        },
+        {
+          "value": "h5",
+          "label": "t:options.h5"
+        }
+      ],
+      "default": "paragraph",
+      "visible_if": "{{ block.settings.show_price }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "link_to_product",
+      "label": "t:customer_feedback.link_to_product",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:content.appearance"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_border",
+      "label": "t:customer_feedback.show_border",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "corner_radius",
+      "label": "t:settings.corner_radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "padding",
+      "label": "t:customer_feedback.inner_space",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    }
+  ]
+}
+{% endschema %}

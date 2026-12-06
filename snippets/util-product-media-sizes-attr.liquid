@@ -80,6 +80,12 @@
         assign breakpoint = '155rem'
         assign media_base_size_equal_columns = '75rem'
         assign media_base_size_unequal_columns = '125rem'
+      when 'custom'
+        assign custom_width = settings.custom_page_width | default: 1440 | at_least: 1
+        assign side_spacing = settings.desktop_side_spacing | default: 40 | times: 2
+        assign breakpoint = custom_width | plus: side_spacing | at_least: 750 | append: 'px'
+        assign media_base_size_equal_columns = custom_width | divided_by: 2.0 | append: 'px'
+        assign media_base_size_unequal_columns = 'max(1px, [width]px - 25rem)' | replace: '[width]', custom_width
     endcase
 
     # Select the appropriate base size

@@ -138,6 +138,9 @@
     --narrow-page-width: 90rem;
     --normal-page-width: 120rem;
     --wide-page-width: 150rem;
+    --custom-page-width: {{ settings.custom_page_width | default: 1440 | at_least: 1 }}px;
+    --desktop-side-spacing: {{ settings.desktop_side_spacing | default: 40 }}px;
+    --mobile-side-spacing: {{ settings.mobile_side_spacing | default: 16 }}px;
 
     /* Section Heights */
     --section-height-small: 15rem;
@@ -238,83 +241,30 @@
 
     /* Typography presets */
     {% liquid
-      assign font_sizes = "paragraph, h1, h2, h3, h4, h5, h6" | split: ", "
-      assign fluid_size_cutoff = 48
-      assign absolute_font_size_min = 10
+      assign type_presets = 'paragraph, h1, h2, h3, h4, h5, h6' | split: ', '
+      assign mobile_viewport = 576
+      assign desktop_viewport = 1440
+      assign viewport_range = desktop_viewport | minus: mobile_viewport | times: 1.0
 
-      comment
-        Build an array of font sizes and sort it
-      endcomment
-      assign font_size_values = ''
-      for font_size in font_sizes
-        assign size_setting = 'type_size_[font_size]' | replace: '[font_size]', font_size
-        assign size_setting_value = settings[size_setting] | times: 1
+      for preset_name in type_presets
+        assign size_key = 'type_size_' | append: preset_name
+        assign desktop_size = settings[size_key] | times: 1.0
+        assign desktop_rem = desktop_size | divided_by: 16.0
 
-        comment
-          If the font size is less than 100, pad it with a 0
-          This is because we end up with an array of strings, which | sort filter can't order "correctly")
-        endcomment
-        if size_setting_value < 100
-          assign size_setting_value = '0[size_setting_value]' | replace: '[size_setting_value]', size_setting_value
-        endif
-
-        assign font_size_values = font_size_values | append: '[size_setting_value],' | replace: '[size_setting_value]', size_setting_value
-      endfor
-
-      assign font_size_values = font_size_values | split: ',' | uniq | sort_natural
-
-      comment
-        For each font size S, find the next smaller size S-1, and determine the minimum for S
-        The calculation depends on the size of S-1 (over or under the cutoff)
-      endcomment
-      for font_size in font_sizes
-        assign size_setting = 'type_size_[font_size]' | replace: '[font_size]', font_size
-        assign font_size_value = settings[size_setting] | times: 1
-        assign font_size_string = '[font_size_value]' | replace: '[font_size_value]', font_size_value
-        assign index = font_size_values | find_index: font_size_string
-
-        if font_size_value >= fluid_size_cutoff
-
-          comment
-            Calculate the minimum size for each font size
-          endcomment
-          assign fluid_font_size_min = font_size_value
-
-          if index == 0
-            assign fluid_font_size_min = absolute_font_size_min
-          else
-            assign next_font_size_index = index | minus: 1
-            assign next_font_size_value = font_size_values[next_font_size_index]
-            assign next_font_size_value_number = next_font_size_value | times: 1
-
-            comment
-              If the next bigger font size under the fluid cutoff, we use keep a 4px buffer
-            endcomment
-            if next_font_size_value_number < fluid_size_cutoff
-              assign fluid_font_size_min = next_font_size_value_number | plus: 4
-              if font_size_value < fluid_font_size_min
-                assign fluid_font_size_min = font_size_value
-              endif
-            else
-              assign fluid_font_size_min = next_font_size_value | times: 1
-            endif
-          endif
-
-          comment
-            Calculate the fluid and maximum size for each font size
-          endcomment
-          assign fluid_size_min_rem = fluid_font_size_min | divided_by: 16.0
-          assign fluid_size = font_size_value | times: 0.1
-          assign fluid_size_max_rem = font_size_value | divided_by: 16.0
-
-          echo '--font-size--[font_size]: clamp([fluid_size_min_rem]rem, [fluid_size]vw, [fluid_size_max_rem]rem);' | replace: '[font_size]', font_size | replace: '[fluid_size_min_rem]', fluid_size_min_rem | replace: '[fluid_size]', fluid_size | replace: '[fluid_size_max_rem]', fluid_size_max_rem
+        if preset_name == 'paragraph'
+          echo '--font-size--' | append: preset_name | append: ': ' | append: desktop_rem | append: 'rem;'
         else
-          assign fluid_size_rem = font_size_value | divided_by: 16.0
-          echo '--font-size--[font_size]: [fluid_size_rem]rem;' | replace: '[font_size]', font_size | replace: '[fluid_size_rem]', fluid_size_rem
+          assign mobile_size_key = 'type_mobile_size_' | append: preset_name
+          assign mobile_size = settings[mobile_size_key] | default: desktop_size | at_least: 1 | at_most: desktop_size
+          assign mobile_rem = mobile_size | divided_by: 16.0
+          assign slope = desktop_size | minus: mobile_size | divided_by: viewport_range
+          assign viewport_coefficient = slope | times: 100
+          assign viewport_offset = slope | times: mobile_viewport
+          assign offset_rem = mobile_size | minus: viewport_offset | divided_by: 16.0
+
+          echo '--font-size--' | append: preset_name | append: ': clamp(' | append: mobile_rem | append: 'rem, calc(' | append: offset_rem | append: 'rem + ' | append: viewport_coefficient | append: 'vw), ' | append: desktop_rem | append: 'rem);'
         endif
       endfor
-
-      assign type_presets = "paragraph, h1, h2, h3, h4, h5, h6" | split: ", "
 
       for preset_name in type_presets
         assign preset_size = '--font-size--[preset_name]' | replace: '[preset_name]', preset_name

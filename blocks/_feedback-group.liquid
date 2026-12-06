@@ -1,0 +1,128 @@
+{%- doc -%}
+  Lays out feedback blocks in a row or a column, for example the avatar beside the name.
+  Passes the review on to the blocks inside.
+{%- enddoc -%}
+
+{%- liquid
+  assign review = closest.metaobject.customer_feedback
+  assign block_settings = block.settings
+-%}
+
+<div
+  class="feedback-group feedback-group--{{ block_settings.content_direction }} gap-style"
+  style="
+    {% render 'gap-style', value: block_settings.gap %}
+    --feedback-group-align: {{ block_settings.align_items }};
+  "
+  {{ block.shopify_attributes }}
+>
+  {% content_for 'blocks', closest.metaobject.customer_feedback: review %}
+</div>
+
+{% stylesheet %}
+  .feedback-group {
+    display: flex;
+    min-width: 0;
+    gap: var(--gap);
+  }
+
+  .feedback-group--row {
+    flex-direction: row;
+    align-items: var(--feedback-group-align, center);
+  }
+
+  .feedback-group--column {
+    flex-direction: column;
+    align-items: var(--feedback-group-align, flex-start);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:customer_feedback.group_name",
+  "tag": null,
+  "blocks": [
+    {
+      "type": "_feedback-group"
+    },
+    {
+      "type": "_feedback-avatar"
+    },
+    {
+      "type": "_feedback-name"
+    },
+    {
+      "type": "_feedback-meta"
+    },
+    {
+      "type": "_feedback-stars"
+    },
+    {
+      "type": "_feedback-title"
+    },
+    {
+      "type": "_feedback-text"
+    },
+    {
+      "type": "_feedback-product"
+    },
+    {
+      "type": "text"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "_divider"
+    }
+  ],
+  "settings": [
+    {
+      "type": "select",
+      "id": "content_direction",
+      "label": "t:settings.direction",
+      "options": [
+        {
+          "value": "row",
+          "label": "t:options.horizontal"
+        },
+        {
+          "value": "column",
+          "label": "t:options.vertical"
+        }
+      ],
+      "default": "row"
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "t:settings.gap",
+      "min": 0,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "select",
+      "id": "align_items",
+      "label": "t:settings.alignment",
+      "options": [
+        {
+          "value": "flex-start",
+          "label": "t:options.direction_start"
+        },
+        {
+          "value": "center",
+          "label": "t:options.direction_center"
+        },
+        {
+          "value": "flex-end",
+          "label": "t:options.direction_end"
+        }
+      ],
+      "default": "center"
+    }
+  ]
+}
+{% endschema %}

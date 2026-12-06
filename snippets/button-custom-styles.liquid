@@ -10,18 +10,32 @@
   {% render 'button-custom-styles', block_settings: block_settings, block_id: block.id %}
 {% enddoc %}
 
-{% if block_settings.style_class == 'button-unstyled' and block_settings.link_text_color != blank %}
-  {% style %}
-    .button-unstyled--{{ block_id }},
-    .email-signup__button.button-unstyled.button-unstyled--{{ block_id }} {
-      color: rgb({{ block_settings.link_text_color.rgba }});
-    }
+{% if block_settings.style_class == 'button-unstyled' %}
+  {% assign link_color = block_settings.link_text_color | default: settings.palette_link_button_text %}
+  {% if link_color != blank or settings.palette_link_button_hover_text != blank or settings.type_font_button_link == 'accent' or settings.button_text_case_link == 'uppercase' or settings.button_link_underline %}
+    {% style %}
+      .button-unstyled--{{ block_id }},
+      .email-signup__button.button-unstyled.button-unstyled--{{ block_id }} {
+        {% if link_color != blank %}color: rgb({{ link_color.rgba }});{% endif %}
+        {% if settings.type_font_button_link == 'accent' %}
+          font-family: var(--font-accent--family);
+          font-style: var(--font-accent--style);
+          font-weight: var(--font-accent--weight);
+        {% endif %}
+        {% if settings.button_text_case_link == 'uppercase' %}text-transform: uppercase;{% endif %}
+        {% if settings.button_link_underline %}text-decoration: underline;{% endif %}
+      }
 
-    .button-unstyled--{{ block_id }}:hover,
-    .email-signup__button.button-unstyled.button-unstyled--{{ block_id }}:hover {
-      color: rgb({{ block_settings.link_text_color.rgb }} / var(--opacity-70));
-    }
-  {% endstyle %}
+      .button-unstyled--{{ block_id }}:hover,
+      .email-signup__button.button-unstyled.button-unstyled--{{ block_id }}:hover {
+        {% if settings.palette_link_button_hover_text != blank %}
+          color: rgb({{ settings.palette_link_button_hover_text.rgba }});
+        {% elsif link_color != blank %}
+          color: rgb({{ link_color.rgb }} / var(--opacity-70));
+        {% endif %}
+      }
+    {% endstyle %}
+  {% endif %}
 {% endif %}
 
 {% if block_settings.style_class == 'button-custom' %}

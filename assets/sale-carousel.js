@@ -6,14 +6,14 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const twoDigits = (value) => String(value).padStart(2, '0');
 
 /**
- * Adds auto-rotation, a counter and progress bars to a product list carousel.
+ * Adds auto-rotation and pagination dots to a product list carousel.
  * The scrolling itself stays with the theme's slideshow component.
  *
  * @typedef {Object} SaleCarouselRefs
  * @property {HTMLElement} [nav]
- * @property {HTMLElement} [counter]
- * @property {HTMLElement} [bars]
- * @property {HTMLButtonElement} [toggle]
+ * @property {HTMLButtonElement} [previous]
+ * @property {HTMLButtonElement} [next]
+ * @property {HTMLElement} [dots]
  *
  * @extends {Component<SaleCarouselRefs>}
  */
@@ -66,11 +66,6 @@ class SaleCarousel extends Component {
     this.#restartTimer();
   }
 
-  toggleAutoplay() {
-    this.#setPaused(!this.hasAttribute('paused'));
-    this.#restartTimer();
-  }
-
   /** @param {AbortSignal} signal */
   async #setup(signal) {
     await customElements.whenDefined('slideshow-component');
@@ -80,7 +75,7 @@ class SaleCarousel extends Component {
     if (!this.#scroller) return;
 
     this.#scroller.addEventListener('scroll', this.#scheduleRender, { passive: true, signal });
-    this.refs.bars?.addEventListener('click', this.#handleBarClick, { signal });
+    this.refs.dots?.addEventListener('click', this.#handleDotClick, { signal });
 
     this.#resizeObserver = new ResizeObserver(this.#scheduleRender);
     this.#resizeObserver.observe(this.#scroller);
@@ -90,18 +85,8 @@ class SaleCarousel extends Component {
     });
     this.#visibilityObserver.observe(this);
 
-    // Visitors who prefer reduced motion start paused and can still press play
-    if (reducedMotion.matches) this.#setPaused(true);
-
     this.#render();
     this.#restartTimer();
-  }
-
-  /** @param {boolean} paused */
-  #setPaused(paused) {
-    this.toggleAttribute('paused', paused);
-    const label = paused ? this.dataset.playLabel : this.dataset.pauseLabel;
-    if (label) this.refs.toggle?.setAttribute('aria-label', label);
   }
 
   #restartTimer() {
@@ -111,7 +96,7 @@ class SaleCarousel extends Component {
 
     this.#timer = window.setInterval(() => {
       const busy = this.matches(':hover') || this.querySelector(':focus-visible') !== null;
-      if (busy || this.hasAttribute('paused') || document.hidden || !this.#onScreen) return;
+      if (busy || reducedMotion.matches || document.hidden || !this.#onScreen) return;
       if (this.#positions > 1) this.#goTo(this.#index + 1);
     }, seconds * 1000);
   }
@@ -129,7 +114,7 @@ class SaleCarousel extends Component {
   }
 
   /** @param {Event} event */
-  #handleBarClick = (event) => {
+  #handleDotClick = (event) => {
     if (!(event.target instanceof HTMLElement)) return;
     const { index } = event.target.dataset;
     if (index === undefined) return;
@@ -166,33 +151,30 @@ class SaleCarousel extends Component {
         ? this.#positions - 1
         : Math.min(this.#positions - 1, Math.round(scrolled / step));
 
-    const { nav, counter, bars } = this.refs;
+    const { nav, dots, previous, next } = this.refs;
     const single = this.#positions <= 1;
     if (nav) nav.hidden = single;
-    if (counter) {
-      const start = twoDigits(this.#index + 1);
-      const range = visible > 1 ? `${start}–${twoDigits(this.#index + visible)}` : start;
-      counter.textContent = `${range} / ${twoDigits(total)}`;
-    }
-    if (bars) {
-      bars.hidden = single;
-      if (bars.children.length !== this.#positions) this.#buildBars(bars);
-      Array.from(bars.children).forEach((bar, i) => bar.setAttribute('aria-current', String(i === this.#index)));
+    if (previous) previous.disabled = this.#index === 0;
+    if (next) next.disabled = this.#index >= this.#positions - 1;
+    if (dots) {
+      dots.hidden = single;
+      if (dots.children.length !== this.#positions) this.#buildDots(dots);
+      Array.from(dots.children).forEach((dot, i) => dot.setAttribute('aria-current', String(i === this.#index)));
     }
   }
 
   /** @param {HTMLElement} container */
-  #buildBars(container) {
+  #buildDots(container) {
     const template = this.dataset.slideLabel ?? '';
-    const bars = Array.from({ length: this.#positions }, (_, i) => {
-      const bar = document.createElement('button');
-      bar.type = 'button';
-      bar.className = 'sale-carousel__bar';
-      bar.dataset.index = String(i);
-      bar.setAttribute('aria-label', template.replace('[index]', String(i + 1)).replace('[length]', String(this.#positions)));
-      return bar;
+    const dots = Array.from({ length: this.#positions }, (_, i) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'sale-carousel__dot';
+      dot.dataset.index = String(i);
+      dot.setAttribute('aria-label', template.replace('[index]', String(i + 1)).replace('[length]', String(this.#positions)));
+      return dot;
     });
-    container.replaceChildren(...bars);
+    container.replaceChildren(...dots);
   }
 }
 

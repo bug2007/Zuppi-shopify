@@ -16,7 +16,12 @@
   </style>
 {%- endif -%}
 
-{% render 'text', block: block %}
+{% liquid
+  if fallback_text != blank and block.settings.type_preset == 'rte' and fallback_preset != blank
+    assign fallback_class = fallback_preset
+  endif
+  render 'text', block: block, fallback_text: fallback_text, class: fallback_class
+%}
 
 {% schema %}
 {

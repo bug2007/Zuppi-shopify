@@ -1,0 +1,37 @@
+{% capture cards %}
+  {% content_for 'blocks' %}
+{% endcapture %}
+
+{% assign cards = cards | strip | split: '<!--@collection-grid/split-->' %}
+{% capture list_items %}
+  {% for card in cards %}
+    <div class="resource-list__item">{{ card }}</div>
+    {% unless forloop.last %}<!--@list/split-->{% endunless %}
+  {% endfor %}
+{% endcapture %}
+{% assign list_items_array = list_items | strip | split: '<!--@list/split-->' %}
+
+<div {{ block.shopify_attributes }}>
+  {% if cards.size > 0 %}
+    {% render 'resource-list',
+      list_items: list_items,
+      list_items_array: list_items_array,
+      settings: section.settings,
+      carousel_ref: 'collectionList',
+      slide_count: cards.size,
+      content_type: 'collections',
+      test_id: 'collections-list-grid'
+    %}
+  {% elsif request.design_mode %}
+    <p>Add Collection card blocks to build the grid.</p>
+  {% endif %}
+</div>
+
+{% schema %}
+{
+  "name": "t:collection_grid.cards",
+  "tag": null,
+  "blocks": [{ "type": "collection-card" }],
+  "settings": []
+}
+{% endschema %}

@@ -204,7 +204,7 @@
       {
         "type": "select",
         "id": "type_size_h1",
-        "label": "t:settings.size",
+        "label": "t:settings.heading_desktop_size",
         "options": [
           {
             "value": "10",
@@ -272,6 +272,12 @@
           }
         ],
         "default": "72"
+      },
+      {
+        "type": "number",
+        "id": "type_mobile_size_h1",
+        "label": "t:settings.heading_mobile_size",
+        "default": 36
       },
       {
         "type": "select",
@@ -352,7 +358,7 @@
       {
         "type": "select",
         "id": "type_size_h2",
-        "label": "t:settings.size",
+        "label": "t:settings.heading_desktop_size",
         "options": [
           {
             "value": "10",
@@ -420,6 +426,12 @@
           }
         ],
         "default": "48"
+      },
+      {
+        "type": "number",
+        "id": "type_mobile_size_h2",
+        "label": "t:settings.heading_mobile_size",
+        "default": 30
       },
       {
         "type": "select",
@@ -508,7 +520,7 @@
       {
         "type": "select",
         "id": "type_size_h3",
-        "label": "t:settings.size",
+        "label": "t:settings.heading_desktop_size",
         "options": [
           {
             "value": "10",
@@ -576,6 +588,12 @@
           }
         ],
         "default": "32"
+      },
+      {
+        "type": "number",
+        "id": "type_mobile_size_h3",
+        "label": "t:settings.heading_mobile_size",
+        "default": 24
       },
       {
         "type": "select",
@@ -664,7 +682,7 @@
       {
         "type": "select",
         "id": "type_size_h4",
-        "label": "t:settings.size",
+        "label": "t:settings.heading_desktop_size",
         "options": [
           {
             "value": "10",
@@ -732,6 +750,12 @@
           }
         ],
         "default": "24"
+      },
+      {
+        "type": "number",
+        "id": "type_mobile_size_h4",
+        "label": "t:settings.heading_mobile_size",
+        "default": 20
       },
       {
         "type": "select",
@@ -820,7 +844,7 @@
       {
         "type": "select",
         "id": "type_size_h5",
-        "label": "t:settings.size",
+        "label": "t:settings.heading_desktop_size",
         "options": [
           {
             "value": "10",
@@ -888,6 +912,12 @@
           }
         ],
         "default": "18"
+      },
+      {
+        "type": "number",
+        "id": "type_mobile_size_h5",
+        "label": "t:settings.heading_mobile_size",
+        "default": 16
       },
       {
         "type": "select",
@@ -976,7 +1006,7 @@
       {
         "type": "select",
         "id": "type_size_h6",
-        "label": "t:settings.size",
+        "label": "t:settings.heading_desktop_size",
         "options": [
           {
             "value": "10",
@@ -1044,6 +1074,12 @@
           }
         ],
         "default": "16"
+      },
+      {
+        "type": "number",
+        "id": "type_mobile_size_h6",
+        "label": "t:settings.heading_mobile_size",
+        "default": 14
       },
       {
         "type": "select",
@@ -1128,9 +1164,40 @@
           {
             "value": "wide",
             "label": "t:options.wide"
+          },
+          {
+            "value": "custom",
+            "label": "t:options.custom"
           }
         ],
         "default": "narrow"
+      },
+      {
+        "type": "number",
+        "id": "custom_page_width",
+        "label": "t:settings.custom_page_width",
+        "default": 1440,
+        "visible_if": "{{ settings.page_width == 'custom' }}"
+      },
+      {
+        "type": "range",
+        "id": "desktop_side_spacing",
+        "label": "t:settings.desktop_side_spacing",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "unit": "px",
+        "default": 40
+      },
+      {
+        "type": "range",
+        "id": "mobile_side_spacing",
+        "label": "t:settings.mobile_side_spacing",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "unit": "px",
+        "default": 16
       }
     ]
   },
@@ -1454,6 +1521,24 @@
         "default": "default"
       },
       {
+        "type": "color",
+        "id": "palette_primary_button_hover_background",
+        "label": "t:settings.hover_background",
+        "alpha": true
+      },
+      {
+        "type": "color",
+        "id": "palette_primary_button_hover_text",
+        "label": "t:settings.hover_text",
+        "alpha": true
+      },
+      {
+        "type": "color",
+        "id": "palette_primary_button_hover_border",
+        "label": "t:settings.hover_borders",
+        "alpha": true
+      },
+      {
         "type": "header",
         "content": "t:options.button_secondary"
       },
@@ -1529,6 +1614,78 @@
           }
         ],
         "default": "default"
+      },
+      {
+        "type": "color",
+        "id": "palette_secondary_button_hover_background",
+        "label": "t:settings.hover_background",
+        "alpha": true
+      },
+      {
+        "type": "color",
+        "id": "palette_secondary_button_hover_text",
+        "label": "t:settings.hover_text",
+        "alpha": true
+      },
+      {
+        "type": "color",
+        "id": "palette_secondary_button_hover_border",
+        "label": "t:settings.hover_borders",
+        "alpha": true
+      },
+      {
+        "type": "header",
+        "content": "t:options.link"
+      },
+      {
+        "type": "color",
+        "id": "palette_link_button_text",
+        "label": "t:settings.text",
+        "alpha": true
+      },
+      {
+        "type": "color",
+        "id": "palette_link_button_hover_text",
+        "label": "t:settings.hover_text",
+        "alpha": true
+      },
+      {
+        "type": "select",
+        "id": "type_font_button_link",
+        "label": "t:settings.font",
+        "options": [
+          {
+            "value": "body",
+            "label": "t:options.body"
+          },
+          {
+            "value": "accent",
+            "label": "t:options.accent"
+          }
+        ],
+        "default": "body"
+      },
+      {
+        "type": "select",
+        "id": "button_text_case_link",
+        "label": "t:settings.button_text_case",
+        "options": [
+          {
+            "value": "default",
+            "label": "t:options.default"
+          },
+          {
+            "value": "uppercase",
+            "label": "t:options.uppercase"
+          }
+        ],
+        "default": "default"
+      },
+      {
+        "type": "checkbox",
+        "id": "button_link_underline",
+        "label": "t:options.underline",
+        "default": false
       },
       {
         "type": "header",

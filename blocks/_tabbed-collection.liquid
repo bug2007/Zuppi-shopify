@@ -1,0 +1,281 @@
+{%- doc -%}
+  A configurable collection tab with an optional promo panel and the theme's product cards.
+  Render this block inside the Tabbed collection slider section.
+{%- enddoc -%}
+{%- liquid
+  assign collection = block.settings.collection
+  assign label = block.settings.label | default: collection.title
+  if label == blank
+    assign label = 'tabbed_collections.collection' | t
+  endif
+  assign title = block.settings.panel_title | default: collection.title | default: label
+  assign panel_image = block.settings.image | default: collection.image
+  assign description = block.settings.description | default: collection.description | strip_html | strip
+  assign button_label = block.settings.button_label
+  if button_label == blank
+    assign button_label = 'actions.view_all' | t
+  endif
+  assign limit = section.settings.max_products
+-%}
+
+{% if collection != blank or request.design_mode %}
+  <div
+    class="tabbed-collections__panel{% if section.settings.show_feature %} tabbed-collections__panel--with-feature{% endif %}"
+    id="TabbedCollectionPanel-{{ section.id }}-{{ block.id }}"
+    data-carousel-panel
+    data-tab-label="{{ label | escape }}"
+    {{ block.shopify_attributes }}
+  >
+    {% if section.settings.show_feature %}
+      <div class="tabbed-collections__feature"{% if block.settings.panel_background != blank %} style="--tabbed-panel-background: {{ block.settings.panel_background }}"{% endif %}>
+        {% if panel_image != blank %}
+          {{
+            panel_image
+            | image_url: width: 960
+            | image_tag:
+              widths: '240, 360, 480, 720, 960',
+              sizes: '(max-width: 749px) 140px, (max-width: 1199px) 25vw, 20vw',
+              loading: 'lazy',
+              class: 'tabbed-collections__feature-media'
+          }}
+        {% elsif request.design_mode %}
+          {{ 'collection-1' | placeholder_svg_tag: 'tabbed-collections__feature-media' }}
+        {% endif %}
+        <div
+          class="tabbed-collections__feature-body"
+          style="--tabbed-panel-position: {{ block.settings.panel_content_position | default: 'start' }}; --tabbed-panel-alignment: {{ block.settings.panel_content_alignment | default: 'start' }};"
+        >
+          {% assign title_html = title | escape | prepend: '<h3>' | append: '</h3>' %}
+          {% content_for 'block', type: 'text', id: 'panel-title', closest.collection: collection, fallback_text: title_html, fallback_preset: 'h4' %}
+          {% if section.settings.show_description %}
+            {% assign description_html = '' %}
+            {% if description != blank or request.design_mode %}
+              {% assign description_html = description | escape | prepend: '<p>' | append: '</p>' %}
+            {% endif %}
+            <div class="tabbed-collections__feature-description">
+              {% content_for 'block', type: 'text', id: 'panel-description', closest.collection: collection, fallback_text: description_html %}
+            </div>
+          {% endif %}
+          {% if section.settings.show_button %}
+            {% if collection != blank or request.design_mode %}
+              {% content_for 'block', type: '_tabbed-panel-button', id: 'panel-button', fallback_link: collection.url, fallback_label: button_label %}
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+    {% liquid
+      assign card_count = collection.products.size | default: 0 | at_most: limit
+      if request.design_mode and collection == blank
+        assign card_count = section.settings.columns
+      endif
+    %}
+    {% if card_count > 0 %}
+      <div class="tabbed-collections__track" data-carousel-track role="group" aria-label="{{ label | escape }}" tabindex="0">
+        {% for index in (1..card_count) %}
+          {% assign product = collection.products[forloop.index0] %}
+          <div class="tabbed-collections__item" data-carousel-item>
+            {% content_for 'block', type: '_product-card', id: 'static-product-card', closest.product: product, product_view_context: 'collection' %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>{{ 'content.no_products_found' | t }}</p>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "t:tabbed_collections.category_tab",
+  "blocks": [
+    { "type": "text" },
+    { "type": "_tabbed-panel-button" },
+    { "type": "_product-card" }
+  ],
+  "settings": [
+    {
+      "id": "collection",
+      "type": "collection",
+      "label": "t:tabbed_collections.collection"
+    },
+    {
+      "id": "label",
+      "type": "text",
+      "label": "t:tabbed_collections.label"
+    },
+    {
+      "id": "image",
+      "type": "image_picker",
+      "label": "t:tabbed_collections.image"
+    },
+    {
+      "id": "panel_background",
+      "type": "color",
+      "label": "t:tabbed_collections.panel_background"
+    },
+    {
+      "type": "select",
+      "id": "panel_content_position",
+      "label": "t:settings.position",
+      "options": [
+        {
+          "value": "start",
+          "label": "t:options.top"
+        },
+        {
+          "value": "center",
+          "label": "t:options.center"
+        },
+        {
+          "value": "end",
+          "label": "t:options.bottom"
+        },
+        {
+          "value": "space-between",
+          "label": "t:options.space_between"
+        }
+      ],
+      "default": "start"
+    },
+    {
+      "type": "select",
+      "id": "panel_content_alignment",
+      "label": "t:settings.alignment",
+      "options": [
+        {
+          "value": "start",
+          "label": "t:options.direction_start"
+        },
+        {
+          "value": "center",
+          "label": "t:options.direction_center"
+        },
+        {
+          "value": "end",
+          "label": "t:options.direction_end"
+        }
+      ],
+      "default": "start"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:tabbed_collections.category_tab",
+      "blocks": {
+        "static-product-card": {
+          "type": "_product-card",
+          "name": "t:names.product_card",
+          "static": true,
+          "settings": {
+            "product_card_gap": 4,
+            "show_quantity_add": true,
+            "background_color": "",
+            "border": "solid",
+            "border_width": 1,
+            "border_opacity": 100,
+            "border_color": "#CFE3F3",
+            "border_radius": 7,
+            "hover_border": "solid",
+            "hover_border_width": 1,
+            "hover_border_opacity": 100,
+            "hover_border_color": "#2563A8",
+            "padding-block-start": 10,
+            "padding-block-end": 20,
+            "padding-inline-start": 10,
+            "padding-inline-end": 10
+          },
+          "blocks": {
+            "product_card_gallery_7UQWWM": {
+              "type": "_product-card-gallery",
+              "name": "t:names.product_card_media",
+              "settings": {
+                "image_ratio": "adapt",
+                "border": "none",
+                "border_width": 1,
+                "border_opacity": 100,
+                "border_color": "",
+                "border_radius": 0,
+                "padding-block-start": 0,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
+            },
+            "product_title_LByWTB": {
+              "type": "product-title",
+              "name": "t:names.product_title",
+              "settings": {
+                "width": "fit-content",
+                "max_width": "normal",
+                "alignment": "left",
+                "type_preset": "paragraph",
+                "font": "var(--font-body--family)",
+                "font_size": "1rem",
+                "line_height": "normal",
+                "letter_spacing": "normal",
+                "case": "none",
+                "wrap": "pretty",
+                "text_color": "",
+                "background": false,
+                "background_color": "#00000026",
+                "corner_radius": 0,
+                "padding-block-start": 4,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
+            },
+            "review_RY7zgC": {
+              "type": "review",
+              "name": "t:names.product_review_stars",
+              "settings": {
+                "stars_style": "outline",
+                "show_number": true,
+                "compact_count": true,
+                "show_empty_stars": true,
+                "text_color": "#556C82",
+                "type_preset": "paragraph",
+                "width": "100%",
+                "alignment": "left"
+              },
+              "blocks": {}
+            },
+            "price_BrxmLt": {
+              "type": "price",
+              "name": "t:names.product_price",
+              "settings": {
+                "show_sale_price_first": true,
+                "show_installments": false,
+                "show_tax_info": false,
+                "type_preset": "h6",
+                "width": "100%",
+                "alignment": "left",
+                "font": "var(--font-body--family)",
+                "font_size": "1rem",
+                "line_height": "normal",
+                "letter_spacing": "normal",
+                "case": "none",
+                "text_color": "",
+                "padding-block-start": 0,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
+            }
+          },
+          "block_order": [
+            "product_card_gallery_7UQWWM",
+            "product_title_LByWTB",
+            "review_RY7zgC",
+            "price_BrxmLt"
+          ]
+        }
+      }
+    }
+  ]
+}
+{% endschema %}

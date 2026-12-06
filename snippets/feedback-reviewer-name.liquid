@@ -1,0 +1,25 @@
+{%- doc -%}
+  Prints the name to show for a review: the display name saved with it, otherwise "Verified buyer" or "Anonymous".
+  The text is not escaped, so escape it where it is printed.
+
+  @param {object} [review] - The customer_feedback metaobject entry. Blank for the editor preview.
+  @param {boolean} [is_sample] - Whether to print the sample name used in the theme editor
+
+  @example
+  {% capture name %}{% render 'feedback-reviewer-name', review: review, is_sample: false %}{% endcapture %}
+{%- enddoc -%}
+
+{%- liquid
+  if is_sample
+    echo 'customer_feedback.sample_name' | t
+  else
+    assign display_name = review.author_display_name.value | strip
+    if display_name != blank
+      echo display_name
+    elsif review.app_verification_status.value == 'verified_buyer'
+      echo 'customer_feedback.verified_buyer' | t
+    else
+      echo 'customer_feedback.anonymous' | t
+    endif
+  endif
+-%}

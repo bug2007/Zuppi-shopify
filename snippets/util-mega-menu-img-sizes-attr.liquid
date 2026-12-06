@@ -41,13 +41,18 @@
     when 'wide'
       assign page_max_width = '150rem'
       assign breakpoint = '155rem'
+    when 'custom'
+      assign custom_width = settings.custom_page_width | default: 1440 | at_least: 1
+      assign side_spacing = settings.desktop_side_spacing | default: 40 | times: 2
+      assign breakpoint = custom_width | plus: side_spacing | at_least: 990 | append: 'px'
+      assign page_max_width = custom_width | plus: side_spacing | append: 'px'
   endcase
 
   # Common values
   # Gap between items in pixels (numeric for calculations)
   # Page margins (with unit for direct use in calc())
   assign gap = 20
-  assign margins = '80px'
+  assign margins = settings.desktop_side_spacing | default: 40 | times: 2 | append: 'px'
   assign grid_tablet = grid_columns_tablet | default: 4
 
   # Set up grid configuration based on menu type

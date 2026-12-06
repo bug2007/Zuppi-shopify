@@ -6,6 +6,9 @@
   @param {string} [icon_shape] - { 'none' | 'circle' | 'square' } The shape of the icon background, defaults to 'none'.
   @param {string} [icon_size] - { 'small' | 'medium' | 'large' } The size of the icon, defaults to 'medium'.
 
+  @param {boolean} [inline_control] - Whether the control is in a carousel header
+  @param {boolean} [tabbed] - Whether to bind the button to tabbed carousel navigation
+
   @example
   {%- render 'slideshow-arrow', action: 'previous' -%}
 {%- enddoc -%}
@@ -25,8 +28,10 @@
 -%}
 
 <button
+  type="button"
   class="
     slideshow-control slideshow-control--{{ action }}
+    {% if inline_control %} slideshow-control--inline{% endif %}
     {% if icon_size %} slideshow-control--{{ icon_size }}{% endif %}
     {% if shape != 'none' %} slideshow-control--shape-{{ shape }}{% endif %}
     slideshow-control--style-{{ style }}
@@ -38,8 +43,12 @@
   {% else %}
     aria-label="{{ 'accessibility.slideshow_next' | t }}"
   {% endif %}
-  on:click="/{{ action }}"
-  ref="{{ action }}"
+  {% if tabbed %}
+    {% if action == 'previous' %}data-carousel-prev{% else %}data-carousel-next{% endif %}
+  {% else %}
+    on:click="/{{ action }}"
+    ref="{{ action }}"
+  {% endif %}
 >
   <span class="svg-wrapper icon-{{ icon_name }}">
     {%- if icon_name == 'caret' -%}
@@ -51,6 +60,14 @@
 </button>
 
 {% stylesheet %}
+  .slideshow-control.slideshow-control--inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--minimum-touch-target);
+    min-block-size: var(--minimum-touch-target);
+  }
+
   .slideshow-control--large {
     .icon-caret {
       --icon-stroke-width: 1px;
@@ -84,6 +101,18 @@
 
   .slideshow-control.slideshow-control--shape-square {
     border-radius: 0;
+  }
+
+  .slideshow-control.slideshow-control--inline:disabled,
+  [data-testid='product-list'] .resource-list__carousel slideshow-arrows .slideshow-control:disabled {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    cursor: default;
+    background-color: transparent;
+    color: var(--color-primary-button-background);
+    border: 1px solid rgb(from currentColor r g b / 30%);
   }
 
   .slideshow-control .icon-caret {

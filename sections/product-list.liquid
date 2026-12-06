@@ -70,6 +70,9 @@
   style="
     {% render 'spacing-style', settings: section.settings %}
     {% render 'gap-style', value: section.settings.gap %}
+    {% if section.settings.layout_type == 'grid' %}
+      --featured-grid-tablet-columns: {{ section.settings.tablet_columns | default: 3 }};
+    {% endif %}
   "
 >
   {% capture header_markup %}
@@ -118,27 +121,6 @@
     assign list_items_array = list_items | strip | split: '<!--@list/split-->'
   %}
 
-  {% style %}
-    #shopify-section-{{ section.id }} .section-resource-list {
-      padding-left: {{ section.settings.padding-inline-desktop }}px;
-      padding-right: {{ section.settings.padding-inline-desktop }}px;
-    }
-
-    @media screen and (max-width: 989px) {
-      #shopify-section-{{ section.id }} .section-resource-list {
-        padding-left: {{ section.settings.padding-inline-tablet }}px;
-        padding-right: {{ section.settings.padding-inline-tablet }}px;
-      }
-    }
-
-    @media screen and (max-width: 749px) {
-      #shopify-section-{{ section.id }} .section-resource-list {
-        padding-left: {{ section.settings.padding-inline-mobile }}px;
-        padding-right: {{ section.settings.padding-inline-mobile }}px;
-      }
-    }
-  {% endstyle %}
-
   {% capture list_markup %}
     {% render 'resource-list',
       list_items: list_items,
@@ -155,12 +137,11 @@
       class="sale-carousel{% if show_panel %} sale-carousel--with-panel{% endif %}{% if show_progress %} sale-carousel--with-progress{% endif %}"
       data-autoplay="{{ autoplay_seconds }}"
       data-slide-label="{{ 'accessibility.slide_status' | t: index: '[index]', length: '[length]' | escape }}"
-      data-pause-label="{{ 'accessibility.slideshow_pause' | t | escape }}"
-      data-play-label="{{ 'accessibility.slideshow_play' | t | escape }}"
       style="
         --sale-gap: {{ section.settings.columns_gap }}px;
         --sale-max-columns: {{ section.settings.columns }};
-        --sale-mobile-size: {{ section.settings.mobile_card_size | replace: 'cqw', '%' }};
+        --sale-dot-active: {{ settings.color_palette.color1 | default: '#2563A8' }};
+        --sale-dot-inactive: {{ settings.color_palette.color3 | default: '#E3F2FC' }};
       "
     >
       <div class="sale-carousel__main">
@@ -171,46 +152,10 @@
         <div class="sale-carousel__head">
           {{ header_markup }}
 
-          {% if show_progress or autoplay_seconds > 0 %}
-            <div
-              class="sale-carousel__nav"
-              ref="nav"
-              hidden
-            >
-              {% if autoplay_seconds > 0 %}
-                <button
-                  type="button"
-                  class="sale-carousel__button sale-carousel__toggle button-unstyled"
-                  aria-label="{{ 'accessibility.slideshow_pause' | t }}"
-                  ref="toggle"
-                  on:click="/toggleAutoplay"
-                >
-                  <span class="svg-wrapper sale-carousel__pause-icon">{{ 'icon-pause.svg' | inline_asset_content }}</span>
-                  <span class="svg-wrapper sale-carousel__play-icon">{{ 'icon-play.svg' | inline_asset_content }}</span>
-                </button>
-              {% endif %}
-              {% if show_progress %}
-                <button
-                  type="button"
-                  class="sale-carousel__button button-unstyled flip-x"
-                  aria-label="{{ 'accessibility.slideshow_previous' | t }}"
-                  on:click="/previous"
-                >
-                  <span class="svg-wrapper">{{ 'icon-arrow.svg' | inline_asset_content }}</span>
-                </button>
-                <span
-                  class="sale-carousel__counter"
-                  ref="counter"
-                ></span>
-                <button
-                  type="button"
-                  class="sale-carousel__button button-unstyled"
-                  aria-label="{{ 'accessibility.slideshow_next' | t }}"
-                  on:click="/next"
-                >
-                  <span class="svg-wrapper">{{ 'icon-arrow.svg' | inline_asset_content }}</span>
-                </button>
-              {% endif %}
+          {% if show_progress and section.settings.icons_style != 'none' %}
+            <div class="sale-carousel__nav" ref="nav" hidden>
+              {% render 'slideshow-arrow', action: 'previous', icon_style: section.settings.icons_style, icon_shape: section.settings.icons_shape, inline_control: true %}
+              {% render 'slideshow-arrow', action: 'next', icon_style: section.settings.icons_style, icon_shape: section.settings.icons_shape, inline_control: true %}
             </div>
           {% endif %}
         </div>
@@ -232,8 +177,8 @@
 
         {% if show_progress %}
           <div
-            class="sale-carousel__bars"
-            ref="bars"
+            class="sale-carousel__dots"
+            ref="dots"
             hidden
           ></div>
         {% endif %}
@@ -259,6 +204,12 @@
 {% endunless %}
 
 {% stylesheet %}
+  @media screen and (750px <= width < 1200px) {
+    [data-testid='product-list'] > .resource-list--grid {
+      grid-template-columns: repeat(var(--featured-grid-tablet-columns), minmax(0, 1fr));
+    }
+  }
+
   .sale-carousel {
     /* The carousel sits beside the panel, so it needs no page-margin gutters of its own */
     --util-page-margin-offset: 0px;
@@ -277,10 +228,15 @@
     min-width: 0;
   }
 
-  /* On phones the panel sits above the products at the same width as a product card */
-  .sale-carousel__row > .sale-panel {
-    width: var(--sale-mobile-size, 60%);
-    min-width: 150px;
+  @media screen and (max-width: 749px) {
+    .sale-carousel--with-panel .sale-carousel__head > .sale-carousel__nav,
+    .sale-carousel--with-panel .sale-carousel__products slideshow-component.resource-list__carousel > slideshow-container > slideshow-arrows {
+      display: none;
+    }
+
+    .sale-carousel__row > .sale-panel > .sale-panel__media {
+      aspect-ratio: 4 / 3;
+    }
   }
 
   .sale-carousel__main {
@@ -307,84 +263,47 @@
     display: flex;
     align-items: center;
     margin-inline-start: auto;
-    border: 1px solid rgb(var(--color-foreground-rgb) / var(--opacity-20));
-    border-radius: 50px;
+    gap: var(--gap-xs);
   }
 
   .sale-carousel__nav[hidden],
-  .sale-carousel__bars[hidden] {
+  .sale-carousel__dots[hidden] {
     display: none;
   }
 
-  .sale-carousel__nav .sale-carousel__button {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    cursor: pointer;
-  }
-
-  .sale-carousel__button .svg-wrapper,
-  .sale-carousel__button svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  .sale-carousel__toggle .sale-carousel__play-icon,
-  sale-carousel[paused] .sale-carousel__toggle .sale-carousel__pause-icon {
-    display: none;
-  }
-
-  sale-carousel[paused] .sale-carousel__toggle .sale-carousel__play-icon {
-    display: flex;
-  }
-
-  .sale-carousel__counter {
-    padding-inline: var(--padding-xs);
-    font-size: var(--font-size--xs);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  /* The counter arrows replace the arrows over the products */
+  /* The header arrows replace the arrows over the products */
   .sale-carousel--with-progress slideshow-arrows {
     display: none;
   }
 
-  .sale-carousel__bars {
+  .sale-carousel__dots {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    column-gap: 6px;
+    gap: 8px;
   }
 
-  .sale-carousel__bar {
-    display: flex;
-    align-items: center;
-    width: 20px;
-    height: 24px;
+  .sale-carousel__dot {
+    inline-size: 22px;
+    block-size: 24px;
+    display: grid;
+    place-items: center;
     padding: 0;
     border: 0;
     background: transparent;
     cursor: pointer;
   }
 
-  .sale-carousel__bar::after {
+  .sale-carousel__dot::after {
     content: '';
-    width: 100%;
-    height: 3px;
-    border-radius: 3px;
-    background: rgb(var(--color-foreground-rgb) / var(--opacity-20));
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--sale-dot-inactive, var(--color-border));
   }
 
-  .sale-carousel__bar[aria-current='true'] {
-    width: 40px;
-  }
-
-  .sale-carousel__bar[aria-current='true']::after {
-    background: var(--color-primary-button-background);
+  .sale-carousel__dot[aria-current='true']::after {
+    background: var(--sale-dot-active, var(--color-primary-button-background));
   }
 
   /*
@@ -504,6 +423,17 @@
       "step": 1,
       "default": 4,
       "visible_if": "{{ section.settings.layout_type != 'editorial' }}"
+    },
+    {
+      "type": "range",
+      "id": "tablet_columns",
+      "label": "Tablet columns",
+      "info": "Applies from 750 px up to 1200 px.",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 3,
+      "visible_if": "{{ section.settings.layout_type == 'grid' }}"
     },
     {
       "type": "select",
@@ -678,7 +608,7 @@
     {
       "type": "checkbox",
       "id": "show_carousel_progress",
-      "label": "t:settings.show_carousel_progress",
+      "label": "t:tabbed_collections.show_dots",
       "default": false,
       "visible_if": "{{ section.settings.layout_type == 'carousel' }}"
     },
@@ -761,37 +691,7 @@
       "step": 1,
       "unit": "px",
       "default": 0
-    },
-  {
-    "type": "range",
-    "id": "padding-inline-desktop",
-    "label": "Desktop left/right padding",
-    "min": 0,
-    "max": 100,
-    "step": 2,
-    "unit": "px",
-    "default": 32
-  },
-  {
-    "type": "range",
-    "id": "padding-inline-tablet",
-    "label": "Tablet left/right padding",
-    "min": 0,
-    "max": 100,
-    "step": 2,
-    "unit": "px",
-    "default": 24
-  },
-  {
-    "type": "range",
-    "id": "padding-inline-mobile",
-    "label": "Mobile left/right padding",
-    "min": 0,
-    "max": 100,
-    "step": 2,
-    "unit": "px",
-    "default": 16
-}
+    }
   ],
   "presets": [
     {
