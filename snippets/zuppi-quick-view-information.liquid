@@ -1,0 +1,44 @@
+{%- doc -%}
+  Supplies product information to the quick-view modal without displaying it on the product page.
+  @param {product} item - The product being previewed
+{%- enddoc -%}
+<template data-quick-view-information>
+  {% if item.vendor != blank %}
+    <p class="quick-view-vendor">{{ item.vendor | escape }}</p>
+  {% endif %}
+  {% assign rating = item.metafields.reviews.rating.value %}
+  {% assign review_count = item.metafields.reviews.rating_count.value | default: 0 %}
+  {% if rating != blank and review_count > 0 %}
+    <p class="quick-view-rating"><span aria-hidden="true">★</span> {{ rating.rating }} / {{ rating.scale_max }} ({{ review_count }})</p>
+  {% endif %}
+  {% if item.metafields.custom.short_description.value != blank %}
+    <div class="quick-view-intro">{{ item.metafields.custom.short_description | metafield_tag }}</div>
+  {% endif %}
+  <div class="quick-view-more">
+    {% if item.description != blank %}
+      <details>
+        <summary>
+          Full description
+          <span class="quick-view-disclosure-icon" aria-hidden="true">
+            {{ 'icon-plus.svg' | inline_asset_content }}
+            {{ 'icon-minus.svg' | inline_asset_content }}
+          </span>
+        </summary>
+        <div class="quick-view-panel rte">{{ item.description }}</div>
+      </details>
+    {% endif %}
+    <details>
+      <summary>
+          Specifications
+          <span class="quick-view-disclosure-icon" aria-hidden="true">
+            {{ 'icon-plus.svg' | inline_asset_content }}
+            {{ 'icon-minus.svg' | inline_asset_content }}
+          </span>
+        </summary>
+      <div class="quick-view-panel">{% render 'zuppi-product-specifications', item: item %}</div>
+    </details>
+    <a class="quick-view-product-link" href="{{ item.selected_or_first_available_variant.url }}">
+      {{ 'content.view_more_details' | t }}
+    </a>
+  </div>
+</template>

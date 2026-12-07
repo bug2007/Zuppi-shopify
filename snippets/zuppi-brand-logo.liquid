@@ -1,0 +1,24 @@
+{%- doc -%}
+  Renders an image-only brand tile.
+  @param {string} title - Brand name for alternative text
+  @param {object} [logo] - Uploaded logo
+  @param {string} [asset] - Bundled logo filename
+  @param {string} [url] - Link destination
+  @param {object} [block] - Merchant overrides
+{%- enddoc -%}
+<li class="zuppi-brands__tile"
+  {% if block.settings.tile_color != blank %}style="--zb-tile-override: {{ block.settings.tile_color }};"{% endif %}
+  {{ block.shopify_attributes }}
+>
+  {% if url != blank %}
+    <a href="{{ url | escape }}" class="zuppi-brands__label">
+  {% else %}
+    <span class="zuppi-brands__label">
+  {% endif %}
+    {% if logo != blank %}
+      {{ logo | image_url: width: 600 | image_tag: widths: '200, 320, 450, 600', sizes: '320px', loading: 'lazy', alt: title }}
+    {% elsif asset != blank %}
+      <img src="{{ asset | asset_url }}" width="320" height="106" loading="lazy" alt="{{ title | escape }}">
+    {% endif %}
+  {% if url != blank %}</a>{% else %}</span>{% endif %}
+</li>

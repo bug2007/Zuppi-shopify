@@ -1,0 +1,89 @@
+{%- doc -%}
+  Renders a breadcrumb trail for a collection or product.
+  @param {object} item - Current collection or product
+  @param {object} block - Breadcrumb block and its settings
+  @param {object} [parent_link] - Parent category link
+  @param {object} [child_link] - Subcategory link
+{%- enddoc -%}
+{% assign preset = block.settings.type_preset %}
+{% if item != blank %}
+  <nav class="product-breadcrumbs" aria-label="Breadcrumb"
+    style="
+      grid-column: 1 / -1;
+      inline-size: {% if block.settings.width == 'full' %}100%{% else %}var(--full-page-grid-central-column-width, 100%){% endif %};
+      margin-inline: auto;
+      --breadcrumb-color: {{ block.settings.link_color }};
+      --breadcrumb-hover: {{ block.settings.hover_color }};
+      --breadcrumb-current: {{ block.settings.current_color }};
+      --breadcrumb-align: {{ block.settings.alignment }};
+      --breadcrumb-bottom: {{ block.settings.bottom_spacing }}px;
+      {% if preset == 'custom' %}
+        font-family: var(--font-{{ block.settings.font }}--family);
+        --breadcrumb-size: {{ block.settings.desktop_size }}px;
+        --breadcrumb-mobile-size: {{ block.settings.mobile_size }}px;
+        font-weight: {{ block.settings.weight }};
+        font-style: {{ block.settings.font_style }};
+        line-height: {{ block.settings.line_height }};
+        letter-spacing: {{ block.settings.letter_spacing }};
+        text-transform: {{ block.settings.text_case }};
+      {% else %}
+        font-family: var(--font-{{ preset }}--family);
+        --breadcrumb-size: var(--font-{{ preset }}--size);
+        font-style: var(--font-{{ preset }}--style);
+        font-weight: var(--font-{{ preset }}--weight);
+        line-height: var(--font-{{ preset }}--line-height);
+        letter-spacing: var(--font-{{ preset }}--letter-spacing);
+        text-transform: var(--font-{{ preset }}--case);
+      {% endif %}
+    "
+    {{ block.shopify_attributes }}
+  >
+    <ol class="product-breadcrumbs__trail" role="list">
+      <li><a href="{{ routes.root_url }}">Home</a></li>
+      {% if parent_link != blank %}
+        <li><span aria-hidden="true">{{ block.settings.separator | escape }}</span><a href="{{ parent_link.url }}">{{ parent_link.title | escape }}</a></li>
+      {% endif %}
+      {% if child_link != blank %}
+        <li><span aria-hidden="true">{{ block.settings.separator | escape }}</span><a href="{{ child_link.url }}">{{ child_link.title | escape }}</a></li>
+      {% endif %}
+      <li><span aria-hidden="true">{{ block.settings.separator | escape }}</span><span aria-current="page">{{ item.title | escape }}</span></li>
+    </ol>
+  </nav>
+{% endif %}
+
+{% stylesheet %}
+  .product-breadcrumbs {
+    min-inline-size: 0;
+    margin-block-end: var(--breadcrumb-bottom);
+    color: var(--breadcrumb-color, currentColor);
+    font-size: var(--breadcrumb-size);
+  }
+
+  .product-breadcrumbs__trail {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: var(--breadcrumb-align, start);
+    gap: .25em .65em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .product-breadcrumbs__trail li {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .65em;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .product-breadcrumbs a { color: inherit; }
+  .product-breadcrumbs a:is(:hover, :focus-visible) { color: var(--breadcrumb-hover, currentColor); text-decoration: underline; }
+  .product-breadcrumbs [aria-current='page'] { color: var(--breadcrumb-current, currentColor); }
+
+  @media (max-width: 749px) {
+    .product-breadcrumbs {
+      font-size: var(--breadcrumb-mobile-size, var(--breadcrumb-size));
+    }
+  }
+{% endstylesheet %}

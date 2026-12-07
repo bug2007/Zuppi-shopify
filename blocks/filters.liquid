@@ -26,6 +26,10 @@
 {%- liquid
   assign block_settings = block.settings
   assign products_count = results_size
+  assign reference_filters = false
+  if request.page_type == 'collection' and block_settings.reference_filters
+    assign reference_filters = true
+  endif
   assign sort_by = results.sort_by | default: results.default_sort_by
   assign filters = filters | default: results.filters
   assign total_active_values = 0
@@ -99,6 +103,25 @@
   endif
 -%}
 
+{% if reference_filters %}
+  {% render 'zuppi-collection-facets-styles' %}
+  {% if block_settings.enable_filtering %}
+    <script src="{{ 'zuppi-collection-filters.js' | asset_url }}" type="module" fetchpriority="low"></script>
+  {% endif %}
+  {% style %}
+    #shopify-section-{{ section.id }} .collection-wrapper {
+      --zuppi-filter-border: {{ block_settings.reference_border }};
+      --zuppi-filter-accent: {{ block_settings.reference_accent }};
+      --zuppi-filter-heading-color: {{ block_settings.filter_heading_color }};
+      --zuppi-filter-option-color: {{ block_settings.filter_option_color }};
+      --zuppi-filter-fill: {{ block_settings.reference_fill }};
+      --zuppi-filter-radius: {{ block_settings.reference_radius }}px;
+      --zuppi-filter-sidebar-gap: {{ block_settings.reference_sidebar_gap }}px;
+      {% render 'zuppi-role-typography', controls: block_settings, roles: 'filter_title:h4,filter_group:h6,filter_option:paragraph,filter_price:paragraph,filter_count:h6,filter_control:h6,filter_action:h6' %}
+    }
+  {% endstyle %}
+{% endif %}
+
 {% render 'contrast-override',
   background_color: block_settings.background_color,
   text_color: block_settings.text_color,
@@ -112,7 +135,7 @@
       class="facets facets--horizontal facets-controls-wrapper spacing-style{% if has_custom_color %} color-custom-{{ block.id }}{% endif %}"
       style="{% render 'spacing-style', settings: block_settings %}{% if block_settings.text_label_case == 'uppercase' %} --facet-label-transform: uppercase;{% endif %}"
     >
-      {% if block_settings.enable_filtering %}
+      {% if block_settings.enable_filtering and reference_filters == false %}
         <h4 class="facets--filters-title">{{ 'content.filters' | t }}</h4>
       {% endif %}
 
@@ -190,12 +213,26 @@
           class="facets__form"
           ref="facetsForm"
         >
+          {% liquid
+            assign show_desktop_clear_all = true
+            if reference_filters and block_settings.filter_style == 'vertical'
+              assign show_desktop_clear_all = false
+            endif
+          %}
           {% if should_show_pane %}
+            {% if reference_filters and block_settings.enable_filtering and block_settings.filter_style == 'vertical' %}
+              <div class="zuppi-facet-heading">
+                <h2>{{ 'content.filters' | t }}</h2>
+                {% if total_active_values > 0 %}
+                  <a href="{{ results_url }}">{{ 'actions.clear_all' | t }}</a>
+                {% endif %}
+              </div>
+            {% endif %}
             {% render 'filter-remove-buttons',
               filters: filters,
               results_url: results_url,
               show_filter_label: block_settings.show_filter_label,
-              should_show_clear_all: true
+              should_show_clear_all: show_desktop_clear_all
             %}
 
             {% if block_settings.enable_filtering %}
@@ -257,6 +294,7 @@
                 {% else %}
                   {{ rendered_filters }}
                 {% endif %}
+                {% if reference_filters %}<div data-zuppi-custom-facets="{{ section.id }}"></div>{% endif %}
               </div>
 
               {% if block_settings.filter_style == 'horizontal' %}
@@ -316,6 +354,7 @@
   <div
     class="
       facets-toggle
+      {%- if reference_filters %} zuppi-facets-reference{% endif %}
       {%- if block_settings.enable_filtering == false %} facets-toggle--no-filters{% endif %}
       {%- if has_custom_color %} color-custom-{{ block.id }}{% endif %}
     "
@@ -361,7 +400,11 @@
 
     {% liquid
       assign child_count = 0
-      if block_settings.enable_filtering == false and block_settings.enable_sorting
+      assign mobile_sort_select = should_use_select_on_mobile
+      if reference_filters
+        assign mobile_sort_select = true
+      endif
+      if block_settings.enable_sorting and block_settings.enable_filtering == false or block_settings.enable_sorting and reference_filters
         assign child_count = child_count | plus: 1
       endif
       if block_settings.enable_grid_density
@@ -370,10 +413,10 @@
     %}
 
     <div class="facets-mobile-wrapper facets-controls-wrapper{% if child_count > 1 %} facets-mobile-wrapper--multiple-controls{% endif %}">
-      {% if block_settings.enable_filtering == false and block_settings.enable_sorting %}
+      {% if block_settings.enable_sorting and block_settings.enable_filtering == false or block_settings.enable_sorting and reference_filters %}
         <facets-form-component
           section-id="{{ section.id }}"
-          id="FacetFiltersForm--{{ section.id }}-mobile-sorting-only"
+          id="FacetFiltersForm--{{ section.id }}-mobile-sorting-component"
           {{ collection_id_attribute }}
           {{ collection_handle_attribute }}
           {{ page_type_attribute }}
@@ -384,13 +427,29 @@
             id="FacetFiltersForm--{{ section.id }}-mobile-sorting-only"
             ref="facetsForm"
           >
+            {% if reference_filters %}
+              {% for filter in filters %}
+                {% if filter.type == 'price_range' %}
+                  {% if filter.min_value.value != null %}
+                    <input type="hidden" name="{{ filter.min_value.param_name | escape }}" value="{{ filter.min_value.value | money_without_currency | escape }}">
+                  {% endif %}
+                  {% if filter.max_value.value != null %}
+                    <input type="hidden" name="{{ filter.max_value.param_name | escape }}" value="{{ filter.max_value.value | money_without_currency | escape }}">
+                  {% endif %}
+                {% else %}
+                  {% for value in filter.active_values %}
+                    <input type="hidden" name="{{ value.param_name | escape }}" value="{{ value.value | escape }}">
+                  {% endfor %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
             {% render 'sorting',
               results: results,
               sort_by: sort_by,
               filter_style: block_settings.filter_style,
-              suffix: 'mobile',
+              suffix: 'mobile-sorting-only',
               sort_position: 'mobile',
-              should_use_select_on_mobile: should_use_select_on_mobile,
+              should_use_select_on_mobile: mobile_sort_select,
               section_id: section.id
             %}
           </form>
@@ -400,6 +459,20 @@
         {% render 'grid-density-controls', viewport: 'mobile' %}
       {% endif %}
     </div>
+    {% if reference_filters %}
+      <span
+        class="zuppi-facet-count"
+        role="status"
+        data-zuppi-count-one="{{ 'content.item_count' | t: count: 1 | escape }}"
+        data-zuppi-count-many="{{ 'content.item_count' | t: count: 234 | replace: '234', '__count__' | escape }}"
+      >
+        {% if products_count > 25000 %}
+          {{- 'content.item_count_cutoff' | t: count: 25000 -}}
+        {% else %}
+          {{- 'content.item_count' | t: count: products_count -}}
+        {% endif %}
+      </span>
+    {% endif %}
   </div>
 {% else %}
   <div></div>
@@ -434,6 +507,9 @@
           class="facets__form"
           ref="facetsForm"
         >
+          {% if reference_filters and block_settings.enable_sorting %}
+            <input type="hidden" name="sort_by" value="{{ sort_by | escape }}">
+          {% endif %}
           {% capture filter_bubble_html %}
             <span
               class="theme-drawer__badge"
@@ -495,10 +571,11 @@
                       %}
                   {% endcase %}
                 {%- endfor -%}
+                {% if reference_filters %}<div data-zuppi-custom-facets="{{ section.id }}"></div>{% endif %}
               </div>
             {% endif %}
 
-            {% if block_settings.enable_sorting %}
+            {% if block_settings.enable_sorting and reference_filters == false %}
               {% render 'sorting',
                 results: results,
                 sort_by: sort_by,
@@ -1306,6 +1383,30 @@
   "name": "t:names.filters",
   "tag": null,
   "settings": [
+    {"type": "header", "content": "Collection filter design"},
+    {"type": "checkbox", "id": "reference_filters", "label": "Use Zuppi collection filters", "default": false},
+    {"type": "color", "id": "reference_border", "label": "Borders and dividers", "default": "#cddfec", "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "color", "id": "reference_accent", "label": "Clear filters link", "default": "#2461a1", "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "color", "id": "filter_heading_color", "label": "Filter heading color", "default": "#153049", "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "color", "id": "filter_option_color", "label": "Filter option and price text color", "default": "#153049", "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "color", "id": "reference_fill", "label": "Mobile filter button background", "default": "#e1f0fa", "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "reference_radius", "label": "Control corner radius", "default": 10, "min": 0, "max": 36, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "reference_sidebar_gap", "label": "Desktop sidebar spacing", "default": 16, "min": 0, "max": 36, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "header", "content": "Filter typography"},
+    {"type": "select", "id": "filter_title_preset", "label": "Panel title preset", "default": "h4", "options": [{"value": "paragraph", "label": "Paragraph"}, {"value": "h1", "label": "Heading 1"}, {"value": "h2", "label": "Heading 2"}, {"value": "h3", "label": "Heading 3"}, {"value": "h4", "label": "Heading 4"}, {"value": "h5", "label": "Heading 5"}, {"value": "h6", "label": "Heading 6"}, {"value": "custom", "label": "Custom size"}], "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "filter_title_size", "label": "Panel title size", "default": 24, "min": 12, "max": 40, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters and block.settings.filter_title_preset == 'custom' }}"},
+    {"type": "select", "id": "filter_group_preset", "label": "Filter headings preset", "default": "h6", "options": [{"value": "paragraph", "label": "Paragraph"}, {"value": "h1", "label": "Heading 1"}, {"value": "h2", "label": "Heading 2"}, {"value": "h3", "label": "Heading 3"}, {"value": "h4", "label": "Heading 4"}, {"value": "h5", "label": "Heading 5"}, {"value": "h6", "label": "Heading 6"}, {"value": "custom", "label": "Custom size"}], "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "filter_group_size", "label": "Filter headings size", "default": 18, "min": 12, "max": 40, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters and block.settings.filter_group_preset == 'custom' }}"},
+    {"type": "select", "id": "filter_option_preset", "label": "Options and counts preset", "default": "paragraph", "options": [{"value": "paragraph", "label": "Paragraph"}, {"value": "h1", "label": "Heading 1"}, {"value": "h2", "label": "Heading 2"}, {"value": "h3", "label": "Heading 3"}, {"value": "h4", "label": "Heading 4"}, {"value": "h5", "label": "Heading 5"}, {"value": "h6", "label": "Heading 6"}, {"value": "custom", "label": "Custom size"}], "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "filter_option_size", "label": "Options and counts size", "default": 14, "min": 12, "max": 40, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters and block.settings.filter_option_preset == 'custom' }}"},
+    {"type": "select", "id": "filter_price_preset", "label": "Price fields preset", "default": "paragraph", "options": [{"value": "paragraph", "label": "Paragraph"}, {"value": "h1", "label": "Heading 1"}, {"value": "h2", "label": "Heading 2"}, {"value": "h3", "label": "Heading 3"}, {"value": "h4", "label": "Heading 4"}, {"value": "h5", "label": "Heading 5"}, {"value": "h6", "label": "Heading 6"}, {"value": "custom", "label": "Custom size"}], "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "filter_price_size", "label": "Price fields size", "default": 14, "min": 12, "max": 40, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters and block.settings.filter_price_preset == 'custom' }}"},
+    {"type": "select", "id": "filter_count_preset", "label": "Product count preset", "default": "h6", "options": [{"value": "paragraph", "label": "Paragraph"}, {"value": "h1", "label": "Heading 1"}, {"value": "h2", "label": "Heading 2"}, {"value": "h3", "label": "Heading 3"}, {"value": "h4", "label": "Heading 4"}, {"value": "h5", "label": "Heading 5"}, {"value": "h6", "label": "Heading 6"}, {"value": "custom", "label": "Custom size"}], "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "filter_count_size", "label": "Product count size", "default": 16, "min": 12, "max": 40, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters and block.settings.filter_count_preset == 'custom' }}"},
+    {"type": "select", "id": "filter_control_preset", "label": "Filter and sort controls preset", "default": "h6", "options": [{"value": "paragraph", "label": "Paragraph"}, {"value": "h1", "label": "Heading 1"}, {"value": "h2", "label": "Heading 2"}, {"value": "h3", "label": "Heading 3"}, {"value": "h4", "label": "Heading 4"}, {"value": "h5", "label": "Heading 5"}, {"value": "h6", "label": "Heading 6"}, {"value": "custom", "label": "Custom size"}], "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "filter_control_size", "label": "Filter and sort controls size", "default": 16, "min": 12, "max": 40, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters and block.settings.filter_control_preset == 'custom' }}"},
+    {"type": "select", "id": "filter_action_preset", "label": "Clear and apply actions preset", "default": "h6", "options": [{"value": "paragraph", "label": "Paragraph"}, {"value": "h1", "label": "Heading 1"}, {"value": "h2", "label": "Heading 2"}, {"value": "h3", "label": "Heading 3"}, {"value": "h4", "label": "Heading 4"}, {"value": "h5", "label": "Heading 5"}, {"value": "h6", "label": "Heading 6"}, {"value": "custom", "label": "Custom size"}], "visible_if": "{{ block.settings.reference_filters }}"},
+    {"type": "range", "id": "filter_action_size", "label": "Clear and apply actions size", "default": 14, "min": 12, "max": 40, "step": 2, "unit": "px", "visible_if": "{{ block.settings.reference_filters and block.settings.filter_action_preset == 'custom' }}"},
     {
       "type": "checkbox",
       "id": "enable_filtering",

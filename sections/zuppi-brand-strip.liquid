@@ -4,39 +4,100 @@
   <!-- Add "Brand carousel" to the home page, then add one Brand block per brand -->
 {% endcomment %}
 
-{% if section.blocks.size > 0 %}
-  {% liquid
-    assign settings_s = section.settings
+{% liquid
+  assign settings_s = section.settings
+  assign automatic_brands = settings_s.logo_brands | newline_to_br | split: '<br />'
+  assign bundled_logos = 'blue-rill,bramblefield,bright-perch,burrowcraft,cedar-trail,coral-atlas,daybreak-studio,dunestone,garden-ramble,harborbound,hearthmark,little-lagoon,meadowline,orchard-lane,pebble-drift,pinefold,silver-shoal,stillwater-grove,velvet-nook,willow-arc' | split: ','
+  assign old_names = 'meadow-bowl,tide-whisker,harbor-bowl,velvet-whisker,orchard-bowl,willow-whisker,hearth-bowl,pine-whisker,garden-bowl,dawn-whisker' | split: ','
+  assign current_names = 'meadowline,silver-shoal,harborbound,velvet-nook,orchard-lane,willow-arc,hearthmark,pinefold,garden-ramble,daybreak-studio' | split: ','
+  assign heading = section.blocks | where: 'type', 'heading' | first
+  assign brands = section.blocks | where: 'type', 'brand'
+  assign known_vendors = shop.vendors
+  assign logo_count = 0
+  assign displayed = '|'
+%}
 
-    assign is_loop = false
-    if settings_s.auto_scroll and section.blocks.size > 1
-      assign is_loop = true
-    endif
-  %}
+{% capture tiles %}
+  {% for name in automatic_brands %}
+    {% liquid
+      assign name = name | strip
+      assign key = name | handleize
+      assign marker = key | prepend: '|' | append: '|'
+      if key == blank or displayed contains marker
+        continue
+      endif
+      assign override = nil
+      for brand in brands
+        assign brand_key = brand.settings.title | handleize
+        if brand_key == key
+          assign override = brand
+          break
+        endif
+        for old_key in old_names
+          if old_key == brand_key and current_names[forloop.index0] == key
+            assign override = brand
+            break
+          endif
+        endfor
+        if override
+          break
+        endif
+      endfor
+      assign file = key | prepend: 'brand-' | append: '.png'
+      assign logo = override.settings.image | default: images[file]
+      assign asset = nil
+      if bundled_logos contains key
+        assign asset = file
+      endif
+      if logo == blank and asset == blank
+        continue
+      endif
+      assign url = override.settings.link
+      if url == blank and known_vendors contains name
+        assign url = name | url_for_vendor
+      endif
+      assign logo_count = logo_count | plus: 1
+      assign displayed = displayed | append: key | append: '|'
+    %}
+    {% render 'zuppi-brand-logo', title: name, logo: logo, asset: asset, url: url, block: override %}
+  {% endfor %}
 
-  {% capture tiles %}
-    {% for block in section.blocks %}
-      {% if block.settings.title == blank %}{% continue %}{% endif %}
-      <li
-        class="zuppi-brands__tile"
-        {% if block.settings.tile_color != blank %}style="--zb-tile-override: {{ block.settings.tile_color }};"{% endif %}
-        {{ block.shopify_attributes }}
-      >
-        {% if block.settings.link != blank %}
-          <a href="{{ block.settings.link }}" class="zuppi-brands__label">
-        {% else %}
-          <span class="zuppi-brands__label">
-        {% endif %}
-        {% if block.settings.image != blank %}
-          {{ block.settings.image | image_url: width: 600 | image_tag: widths: '200, 320, 450, 600', sizes: '300px', loading: 'lazy', alt: block.settings.title }}
-        {% else %}
-          {{ block.settings.title | escape }}
-        {% endif %}
-        {% if block.settings.link != blank %}</a>{% else %}</span>{% endif %}
-      </li>
-    {% endfor %}
-  {% endcapture %}
+  {% for brand in brands %}
+    {% liquid
+      assign key = brand.settings.title | handleize
+      for old_key in old_names
+        if old_key == key
+          assign key = current_names[forloop.index0]
+          break
+        endif
+      endfor
+      assign marker = key | prepend: '|' | append: '|'
+      if key == blank or displayed contains marker
+        continue
+      endif
+      assign file = key | prepend: 'brand-' | append: '.png'
+      assign logo = brand.settings.image | default: images[file]
+      assign asset = nil
+      if bundled_logos contains key
+        assign asset = file
+      endif
+      if logo == blank and asset == blank
+        continue
+      endif
+      assign logo_count = logo_count | plus: 1
+      assign displayed = displayed | append: key | append: '|'
+    %}
+    {% render 'zuppi-brand-logo', title: brand.settings.title, logo: logo, asset: asset, url: brand.settings.link, block: brand %}
+  {% endfor %}
+{% endcapture %}
+{% liquid
+  assign is_loop = false
+  if settings_s.auto_scroll and logo_count > 1
+    assign is_loop = true
+  endif
+%}
 
+{% if logo_count > 0 or request.design_mode %}
   <div
     class="zuppi-brands{% if is_loop %} zuppi-brands--loop{% endif %}{% if settings_s.pause_on_hover %} zuppi-brands--pause{% endif %}{% if settings_s.alternate_tile_colors %} zuppi-brands--alternate{% endif %}"
     style="
@@ -45,7 +106,6 @@
       --zb-tile-bg: {{ settings_s.tile_color_1 | default: 'transparent' }};
       --zb-tile-bg-2: {{ settings_s.tile_color_2 | default: 'transparent' }};
       --zb-tile-bg-3: {{ settings_s.tile_color_3 | default: 'transparent' }};
-      --zb-text: {{ settings_s.tile_text_color | default: 'var(--color-foreground)' }};
       --zb-border: {{ settings_s.tile_border_color | default: 'transparent' }};
       --zb-hover-border: {{ settings_s.tile_hover_border_color | default: 'var(--color-foreground)' }};
       --zb-border-width: {{ settings_s.tile_border_width }}px;
@@ -56,22 +116,31 @@
       --zb-tile-height: {{ settings_s.tile_height }}px;
       --zb-tile-height-mobile: {{ settings_s.tile_height_mobile }}px;
       --zb-logo-height: {{ settings_s.logo_height }}px;
-      --zb-font: var(--font-{{ settings_s.tile_font }}--family);
-      --zb-font-size: {{ settings_s.tile_font_size }}px;
-      --zb-font-weight: {{ settings_s.tile_font_weight }};
+      --zb-logo-mobile: {{ settings_s.logo_height_mobile }}px;
       --zb-heading-gap: {{ settings_s.heading_gap }}px;
       --zb-heading-align: {{ settings_s.heading_alignment }};
       --zb-padding-top: {{ settings_s.padding-block-start }}px;
       --zb-padding-bottom: {{ settings_s.padding-block-end }}px;
-      --zb-padding-desktop: {{ settings_s.padding-inline-desktop }}px;
-      --zb-padding-tablet: {{ settings_s.padding-inline-tablet }}px;
-      --zb-padding-mobile: {{ settings_s.padding-inline-mobile }}px;
       --zb-duration: {{ settings_s.loop_duration }}s;
       --zb-direction: {% if settings_s.scroll_direction == 'right' %}reverse{% else %}normal{% endif %};
     "
   >
     <div class="zuppi-brands__inner{% if settings_s.section_width == 'page-width' %} zuppi-brands__inner--page{% endif %}">
-      {% if settings_s.heading != blank %}
+      {% capture heading_blocks %}{% content_for 'blocks' %}{% endcapture %}
+      {% assign heading_blocks = heading_blocks | strip %}
+      {% if heading_blocks != blank %}
+        <div class="zuppi-brands__header">{{ heading_blocks }}</div>
+      {% elsif heading %}
+        {% assign preset = heading.settings.type_preset %}
+        <div class="zuppi-brands__header" style="--zb-heading-align: {{ heading.settings.alignment }};" {{ heading.shopify_attributes }}>
+          {% if heading.settings.title != blank %}
+            <h2 class="zuppi-brands__heading text-block {{ preset }}{% if preset == 'custom' %} custom-typography{% if heading.settings.font_size != blank %} custom-font-size{% endif %}{% endif %}"
+              style="{% render 'typography-style', settings: heading.settings %}{% if heading.settings.color != blank %} color: {{ heading.settings.color }};{% endif %}">
+              {{ heading.settings.title | escape }}
+            </h2>
+          {% endif %}
+        </div>
+      {% elsif settings_s.heading != blank %}
         <div class="zuppi-brands__header">
           <h2 class="zuppi-brands__heading {{ settings_s.heading_size }}">{{ settings_s.heading | escape }}</h2>
         </div>
@@ -81,25 +150,7 @@
           <ul class="zuppi-brands__list list-unstyled">{{ tiles }}</ul>
           {% if is_loop %}
             <ul class="zuppi-brands__list zuppi-brands__copy list-unstyled" aria-hidden="true">
-              {% for block in section.blocks %}
-                {% if block.settings.title == blank %}{% continue %}{% endif %}
-                <li
-                  class="zuppi-brands__tile"
-                  {% if block.settings.tile_color != blank %}style="--zb-tile-override: {{ block.settings.tile_color }};"{% endif %}
-                >
-                  {% if block.settings.link != blank %}
-                    <a href="{{ block.settings.link }}" class="zuppi-brands__label" tabindex="-1">
-                  {% else %}
-                    <span class="zuppi-brands__label">
-                  {% endif %}
-                  {% if block.settings.image != blank %}
-                    {{ block.settings.image | image_url: width: 600 | image_tag: widths: '200, 320, 450, 600', sizes: '300px', loading: 'lazy', alt: '' }}
-                  {% else %}
-                    {{ block.settings.title | escape }}
-                  {% endif %}
-                  {% if block.settings.link != blank %}</a>{% else %}</span>{% endif %}
-                </li>
-              {% endfor %}
+              {{ tiles | replace: '<a ', '<a tabindex="-1" ' | replace: 'data-shopify-editor-block=', 'data-brand-copy-block=' }}
             </ul>
           {% endif %}
         </div>
@@ -108,14 +159,17 @@
   </div>
 {% endif %}
 
+{% render 'text-block-styles' %}
+
 {% stylesheet %}
   .zuppi-brands {
-    padding: var(--zb-padding-top) var(--zb-padding-mobile) var(--zb-padding-bottom);
+    padding-block: var(--zb-padding-top) var(--zb-padding-bottom);
+    padding-inline: var(--page-margin);
     background: var(--zb-background);
   }
 
   .zuppi-brands__inner--page {
-    max-width: var(--page-width);
+    max-width: var(--page-content-width);
     margin-inline: auto;
   }
 
@@ -159,10 +213,6 @@
     border: var(--zb-border-width) solid var(--zb-border);
     border-radius: var(--zb-radius);
     background: var(--zb-tile-override, var(--zb-tile-bg));
-    color: var(--zb-text);
-    font-family: var(--zb-font);
-    font-size: var(--zb-font-size);
-    font-weight: var(--zb-font-weight);
     text-align: center;
     text-decoration: none;
   }
@@ -176,9 +226,8 @@
   }
 
   .zuppi-brands__label img {
-    width: 90%;
-    height: auto;
-    max-height: var(--zb-logo-height);
+    width: 100%;
+    height: var(--zb-logo-mobile);
     object-fit: contain;
   }
 
@@ -192,10 +241,6 @@
   }
 
   @media screen and (min-width: 750px) {
-    .zuppi-brands {
-      padding-inline: var(--zb-padding-tablet);
-    }
-
     .zuppi-brands__tile {
       inline-size: var(--zb-tile-width);
     }
@@ -203,11 +248,9 @@
     .zuppi-brands__label {
       min-block-size: var(--zb-tile-height);
     }
-  }
 
-  @media screen and (min-width: 990px) {
-    .zuppi-brands {
-      padding-inline: var(--zb-padding-desktop);
+    .zuppi-brands__label img {
+      height: var(--zb-logo-height);
     }
   }
 
@@ -266,120 +309,334 @@
 {% schema %}
 {
   "name": "t:names.brand_carousel",
-  "enabled_on": { "templates": ["index"] },
+  "enabled_on": {
+    "templates": [
+      "index"
+    ]
+  },
   "settings": [
-    { "type": "header", "content": "t:content.heading" },
-    { "type": "text", "id": "heading", "label": "t:settings.heading", "default": "Shop by brand" },
+    {
+      "type": "header",
+      "content": "t:content.heading"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:settings.heading",
+      "default": "Shop by brand"
+    },
     {
       "type": "select",
       "id": "heading_size",
       "label": "t:settings.heading_size",
       "options": [
-        { "value": "h1", "label": "t:options.h1" },
-        { "value": "h2", "label": "t:options.h2" },
-        { "value": "h3", "label": "t:options.h3" },
-        { "value": "h4", "label": "t:options.h4" }
+        {
+          "value": "h1",
+          "label": "t:options.h1"
+        },
+        {
+          "value": "h2",
+          "label": "t:options.h2"
+        },
+        {
+          "value": "h3",
+          "label": "t:options.h3"
+        },
+        {
+          "value": "h4",
+          "label": "t:options.h4"
+        }
       ],
       "default": "h2"
     },
-    { "type": "text_alignment", "id": "heading_alignment", "label": "t:settings.alignment", "default": "left" },
-    { "type": "range", "id": "heading_gap", "label": "t:settings.heading_spacing", "min": 0, "max": 80, "step": 2, "unit": "px", "default": 24 },
-    { "type": "color", "id": "heading_color", "label": "t:settings.heading_color", "default": "{{ settings.color_palette.foreground }}" },
-
-    { "type": "header", "content": "t:content.brand_tiles" },
-    { "type": "range", "id": "tile_width", "label": "t:settings.tile_width", "min": 100, "max": 320, "step": 4, "unit": "px", "default": 200 },
-    { "type": "range", "id": "tile_width_mobile", "label": "t:settings.tile_width_mobile", "min": 80, "max": 240, "step": 4, "unit": "px", "default": 136 },
-    { "type": "range", "id": "tile_height", "label": "t:settings.tile_height", "min": 48, "max": 200, "step": 4, "unit": "px", "default": 100 },
-    { "type": "range", "id": "tile_height_mobile", "label": "t:settings.tile_height_mobile", "min": 40, "max": 160, "step": 4, "unit": "px", "default": 68 },
-    { "type": "range", "id": "tile_gap", "label": "t:settings.gap", "min": 0, "max": 48, "step": 2, "unit": "px", "default": 16 },
-    { "type": "range", "id": "tile_radius", "label": "t:settings.corner_radius", "min": 0, "max": 100, "step": 2, "unit": "px", "default": 12 },
-    { "type": "range", "id": "tile_border_width", "label": "t:settings.tile_border_width", "min": 0, "max": 6, "step": 1, "unit": "px", "default": 1 },
-    { "type": "range", "id": "logo_height", "label": "t:settings.logo_max_height", "min": 20, "max": 160, "step": 4, "unit": "px", "default": 56 },
-
-    { "type": "header", "content": "t:content.typography" },
     {
-      "type": "select",
-      "id": "tile_font",
-      "label": "t:settings.font",
-      "options": [
-        { "value": "body", "label": "t:options.body" },
-        { "value": "subheading", "label": "t:options.subheading" },
-        { "value": "heading", "label": "t:options.heading" },
-        { "value": "accent", "label": "t:options.accent" }
-      ],
-      "default": "heading"
+      "type": "text_alignment",
+      "id": "heading_alignment",
+      "label": "t:settings.alignment",
+      "default": "left"
     },
-    { "type": "range", "id": "tile_font_size", "label": "t:settings.size", "min": 12, "max": 40, "step": 1, "unit": "px", "default": 18 },
     {
-      "type": "select",
-      "id": "tile_font_weight",
-      "label": "t:settings.tile_font_weight",
-      "options": [
-        { "value": "400", "label": "t:options.weight_regular" },
-        { "value": "500", "label": "t:options.weight_medium" },
-        { "value": "700", "label": "t:options.weight_bold" }
-      ],
-      "default": "400"
+      "type": "range",
+      "id": "heading_gap",
+      "label": "t:settings.heading_spacing",
+      "min": 0,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "default": 24
     },
-
-    { "type": "header", "content": "t:content.colors" },
-    { "type": "color", "id": "background_color", "label": "t:settings.background_color", "default": "{{ settings.color_palette.background }}" },
-    { "type": "color", "id": "tile_text_color", "label": "t:settings.text_color", "default": "{{ settings.color_palette.foreground }}" },
-    { "type": "color", "id": "tile_color_1", "label": "t:settings.tile_color", "default": "{{ settings.color_palette.color3 }}" },
-    { "type": "checkbox", "id": "alternate_tile_colors", "label": "t:settings.alternate_tile_colors", "default": false },
-    { "type": "color", "id": "tile_color_2", "label": "t:settings.tile_color_2", "default": "{{ settings.color_palette.color2 }}", "visible_if": "{{ section.settings.alternate_tile_colors }}" },
-    { "type": "color", "id": "tile_color_3", "label": "t:settings.tile_color_3", "default": "{{ settings.color_palette.background }}", "visible_if": "{{ section.settings.alternate_tile_colors }}" },
-    { "type": "color", "id": "tile_border_color", "label": "t:settings.tile_border_color", "default": "{{ settings.color_palette.color2 }}" },
-    { "type": "color", "id": "tile_hover_border_color", "label": "t:settings.tile_hover_border_color", "default": "{{ settings.color_palette.color1 }}" },
-
-    { "type": "header", "content": "t:content.motion" },
-    { "type": "checkbox", "id": "auto_scroll", "label": "t:settings.auto_scroll", "default": true },
-    { "type": "range", "id": "loop_duration", "label": "t:settings.loop_duration", "info": "t:info.loop_duration", "min": 10, "max": 90, "step": 2, "unit": "s", "default": 34, "visible_if": "{{ section.settings.auto_scroll }}" },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "t:settings.heading_color",
+      "default": "{{ settings.color_palette.foreground }}"
+    },
+    {
+      "type": "header",
+      "content": "t:content.brand_tiles"
+    },
+    {
+      "type": "range",
+      "id": "tile_width",
+      "label": "t:settings.tile_width",
+      "min": 100,
+      "max": 320,
+      "step": 4,
+      "unit": "px",
+      "default": 200
+    },
+    {
+      "type": "range",
+      "id": "tile_width_mobile",
+      "label": "t:settings.tile_width_mobile",
+      "min": 80,
+      "max": 240,
+      "step": 4,
+      "unit": "px",
+      "default": 136
+    },
+    {
+      "type": "range",
+      "id": "tile_height",
+      "label": "t:settings.tile_height",
+      "min": 48,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "default": 100
+    },
+    {
+      "type": "range",
+      "id": "tile_height_mobile",
+      "label": "t:settings.tile_height_mobile",
+      "min": 40,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 68
+    },
+    {
+      "type": "range",
+      "id": "tile_gap",
+      "label": "t:settings.gap",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "tile_radius",
+      "label": "t:settings.corner_radius",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "tile_border_width",
+      "label": "t:settings.tile_border_width",
+      "min": 0,
+      "max": 6,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "logo_height",
+      "label": "t:settings.logo_max_height",
+      "min": 20,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 56
+    },
+    {
+      "type": "range",
+      "id": "logo_height_mobile",
+      "label": "Maximum logo height on mobile",
+      "min": 20,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 44
+    },
+    {
+      "type": "textarea",
+      "id": "logo_brands",
+      "label": "Automatic brand logos",
+      "info": "One brand per line. For new brands, upload a PNG to Files named like brand-harborbound.png.",
+      "default": "Blue Rill\nBramblefield\nBright Perch\nBurrowcraft\nCedar Trail\nCoral Atlas\nDaybreak Studio\nDunestone\nGarden Ramble\nHarborbound\nHearthmark\nLittle Lagoon\nMeadowline\nOrchard Lane\nPebble Drift\nPinefold\nSilver Shoal\nStillwater Grove\nVelvet Nook\nWillow Arc"
+    },
+    {
+      "type": "header",
+      "content": "t:content.colors"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "default": "{{ settings.color_palette.background }}"
+    },
+    {
+      "type": "color",
+      "id": "tile_color_1",
+      "label": "t:settings.tile_color",
+      "default": "{{ settings.color_palette.color3 }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "alternate_tile_colors",
+      "label": "t:settings.alternate_tile_colors",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "tile_color_2",
+      "label": "t:settings.tile_color_2",
+      "default": "{{ settings.color_palette.color2 }}",
+      "visible_if": "{{ section.settings.alternate_tile_colors }}"
+    },
+    {
+      "type": "color",
+      "id": "tile_color_3",
+      "label": "t:settings.tile_color_3",
+      "default": "{{ settings.color_palette.background }}",
+      "visible_if": "{{ section.settings.alternate_tile_colors }}"
+    },
+    {
+      "type": "color",
+      "id": "tile_border_color",
+      "label": "t:settings.tile_border_color",
+      "default": "{{ settings.color_palette.color2 }}"
+    },
+    {
+      "type": "color",
+      "id": "tile_hover_border_color",
+      "label": "t:settings.tile_hover_border_color",
+      "default": "{{ settings.color_palette.color1 }}"
+    },
+    {
+      "type": "header",
+      "content": "t:content.motion"
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_scroll",
+      "label": "t:settings.auto_scroll",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "loop_duration",
+      "label": "t:settings.loop_duration",
+      "info": "t:info.loop_duration",
+      "min": 10,
+      "max": 90,
+      "step": 2,
+      "unit": "s",
+      "default": 34,
+      "visible_if": "{{ section.settings.auto_scroll }}"
+    },
     {
       "type": "select",
       "id": "scroll_direction",
       "label": "t:settings.scroll_direction",
       "options": [
-        { "value": "left", "label": "t:options.left" },
-        { "value": "right", "label": "t:options.right" }
+        {
+          "value": "left",
+          "label": "t:options.left"
+        },
+        {
+          "value": "right",
+          "label": "t:options.right"
+        }
       ],
       "default": "left",
       "visible_if": "{{ section.settings.auto_scroll }}"
     },
-    { "type": "checkbox", "id": "pause_on_hover", "label": "t:settings.pause_on_hover", "default": true, "visible_if": "{{ section.settings.auto_scroll }}" },
-
-    { "type": "header", "content": "t:content.section_layout" },
+    {
+      "type": "checkbox",
+      "id": "pause_on_hover",
+      "label": "t:settings.pause_on_hover",
+      "default": true,
+      "visible_if": "{{ section.settings.auto_scroll }}"
+    },
+    {
+      "type": "header",
+      "content": "t:content.section_layout"
+    },
     {
       "type": "select",
       "id": "section_width",
       "label": "t:settings.width",
       "options": [
-        { "value": "page-width", "label": "t:options.page" },
-        { "value": "full-width", "label": "t:options.full" }
+        {
+          "value": "page-width",
+          "label": "t:options.page"
+        },
+        {
+          "value": "full-width",
+          "label": "t:options.full"
+        }
       ],
       "default": "full-width"
     },
-
-    { "type": "header", "content": "t:content.padding" },
-    { "type": "range", "id": "padding-block-start", "label": "t:settings.top", "min": 0, "max": 100, "step": 2, "unit": "px", "default": 48 },
-    { "type": "range", "id": "padding-block-end", "label": "t:settings.bottom", "min": 0, "max": 100, "step": 2, "unit": "px", "default": 48 },
-    { "type": "range", "id": "padding-inline-desktop", "label": "t:settings.padding_inline_desktop", "min": 0, "max": 100, "step": 2, "unit": "px", "default": 44 },
-    { "type": "range", "id": "padding-inline-tablet", "label": "t:settings.padding_inline_tablet", "min": 0, "max": 100, "step": 2, "unit": "px", "default": 24 },
-    { "type": "range", "id": "padding-inline-mobile", "label": "t:settings.padding_inline_mobile", "min": 0, "max": 100, "step": 2, "unit": "px", "default": 10 }
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 48
+    }
   ],
   "blocks": [
     {
-      "type": "brand",
-      "name": "t:names.brand",
-      "settings": [
-        { "type": "text", "id": "title", "label": "t:settings.brand_name" },
-        { "type": "image_picker", "id": "image", "label": "t:settings.image" },
-        { "type": "url", "id": "link", "label": "t:settings.link" },
-        { "type": "color", "id": "tile_color", "label": "t:settings.tile_color_override" }
-      ]
+      "type": "text"
+    },
+    {
+      "type": "brand"
+    },
+    {
+      "type": "heading"
     }
   ],
-  "max_blocks": 16,
-  "presets": [{ "name": "t:names.brand_carousel" }]
+  "max_blocks": 17,
+  "presets": [
+    {
+      "name": "t:names.brand_carousel",
+      "blocks": [
+        {
+          "type": "text",
+          "name": "t:names.heading",
+          "settings": {
+            "text": "<h2>Shop by brand</h2>",
+            "type_preset": "h2"
+          }
+        }
+      ]
+    }
+  ]
 }
 {% endschema %}

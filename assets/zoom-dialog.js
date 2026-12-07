@@ -24,6 +24,8 @@ import { DialogCloseEvent } from '@theme/dialog';
 export class ZoomDialog extends Component {
   requiredRefs = ['dialog', 'media', 'thumbnails'];
 
+  #activeIndex = 0;
+
   #highResImagesLoaded = /** @type {Set<string>} */ (new Set());
 
   connectedCallback() {
@@ -52,43 +54,12 @@ export class ZoomDialog extends Component {
    * @param {number} index - The index of the media to zoom.
    * @param {PointerEvent} event - The pointer event.
    */
-  async open(index, event) {
+  open(index, event) {
     event.preventDefault();
+    const { dialog } = this.refs;
+    if (dialog.open) return;
 
-    const { dialog, media, thumbnails } = this.refs;
-    const targetImage = media[index];
-    const targetThumbnail = thumbnails.children[index];
-
-    const open = () => {
-      dialog.showModal();
-
-      for (const target of [targetThumbnail, targetImage]) {
-        target?.scrollIntoView({ behavior: 'instant' });
-      }
-    };
-
-    /** @type {HTMLElement | null} */
-    const sourceImage = event.target instanceof Element ? event.target.closest('li,slideshow-slide') : null;
-
-    if (!supportsViewTransitions() || isLowPowerDevice() || !sourceImage || !targetImage) return open();
-
-    const itemTransitionName = `gallery-item-open`;
-    sourceImage.style.setProperty('view-transition-name', itemTransitionName);
-
-    const focalPoint = sourceImage.dataset.focalPoint;
-    if (focalPoint) {
-      document.documentElement.style.setProperty('--gallery-media-focal-point', focalPoint);
-    }
-
-    await startViewTransition(() => {
-      open();
-      sourceImage.style.removeProperty('view-transition-name');
-      targetImage.style.setProperty('view-transition-name', itemTransitionName);
-    });
-
-    document.documentElement.style.removeProperty('--gallery-media-focal-point');
-    targetImage.style.removeProperty('view-transition-name');
-
+    dialog.showModal();
     this.selectThumbnail(index, { behavior: 'instant' });
   }
 
@@ -127,7 +98,7 @@ export class ZoomDialog extends Component {
    * @param {Event} event - The scroll event.
    */
   handleScroll = debounce(async () => {
-    const { media, thumbnails } = this.refs;
+    const { media } = this.refs;
 
     const mostVisibleElement = await getMostVisibleElement(media);
     const activeIndex = media.indexOf(mostVisibleElement);
@@ -200,10 +171,20 @@ export class ZoomDialog extends Component {
    * @param {KeyboardEvent} event - The keyboard event.
    */
   handleKeyDown(event) {
-    if (event.key !== 'Escape') return;
+    if (event.defaultPrevented) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      return;
+    }
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    if (event.target instanceof Element && event.target.closest('video, model-viewer, iframe, input')) return;
 
     event.preventDefault();
-    this.close();
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const forward = event.key === (rtl ? 'ArrowLeft' : 'ArrowRight');
+    if (forward) this.next();
+    else this.previous();
   }
 
   /**
@@ -233,26 +214,19 @@ export class ZoomDialog extends Component {
    * @param {ScrollBehavior} options.behavior - The behavior of the scroll.
    */
   async selectThumbnail(index, options = { behavior: 'smooth' }) {
-    if (!this.refs.thumbnails || !this.refs.thumbnails.children.length) return;
-
-    // Guard if invalid
-    if (isNaN(index) || index < 0 || index >= this.refs.thumbnails.children.length) return;
-
     const { media, thumbnails } = this.refs;
+    if (!Number.isInteger(index) || index < 0 || index >= media.length) return;
+
+    this.#updateActiveIndex(index);
     const targetThumbnail = thumbnails.children[index];
-
-    if (!targetThumbnail || !(targetThumbnail instanceof HTMLElement)) return;
-
-    Array.from(thumbnails.querySelectorAll('button')).forEach((button, i) => {
-      button.setAttribute('aria-selected', `${i === index}`);
-    });
-
-    scrollIntoView(targetThumbnail, {
-      ancestor: thumbnails,
-      behavior: options.behavior,
-      block: 'center',
-      inline: 'center',
-    });
+    if (targetThumbnail instanceof HTMLElement) {
+      scrollIntoView(targetThumbnail, {
+        ancestor: thumbnails,
+        behavior: options.behavior,
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    }
 
     const targetImage = media[index];
 
@@ -264,6 +238,27 @@ export class ZoomDialog extends Component {
       this.loadHighResolutionImage(targetImage);
     }
     this.dispatchEvent(new ZoomMediaSelectedEvent(index));
+  }
+
+  previous() {
+    this.selectThumbnail(this.#activeIndex - 1, { behavior: 'instant' });
+  }
+
+  next() {
+    this.selectThumbnail(this.#activeIndex + 1, { behavior: 'instant' });
+  }
+
+  #updateActiveIndex(index) {
+    const { dialog, media, thumbnails } = this.refs;
+    if (index !== this.#activeIndex) {
+      media[this.#activeIndex]?.querySelector('drag-zoom-wrapper')?.dispatchEvent(new Event('reset-zoom'));
+    }
+    this.#activeIndex = index;
+    thumbnails.querySelectorAll('button').forEach((button, i) => {
+      button.setAttribute('aria-selected', String(i === index));
+    });
+    dialog.querySelector('[data-zoom-previous]')?.toggleAttribute('hidden', index === 0);
+    dialog.querySelector('[data-zoom-next]')?.toggleAttribute('hidden', index === media.length - 1);
   }
 }
 

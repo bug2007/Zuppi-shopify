@@ -8,6 +8,14 @@
 
 {%- liquid
   assign slide_count = section.settings.max_reviews
+  assign autoplay_speed = nil
+  if section.settings.autoplay_carousel
+    assign autoplay_speed = section.settings.autoplay_carousel_speed
+  endif
+  assign mobile_carousel_columns = 1
+  if section.settings.mobile_card_size == '44cqw'
+    assign mobile_carousel_columns = 2
+  endif
   if request.design_mode
     assign slide_count = slide_count | at_most: 3
   endif
@@ -29,7 +37,6 @@
     data-limit="{{ slide_count }}"
     data-min-rating="{{ section.settings.min_rating }}"
     data-order="{{ section.settings.review_order }}"
-    data-verified="{{ section.settings.verified_only }}"
   >
     <template>
 {% endunless %}
@@ -54,6 +61,8 @@
     style="
       {% render 'spacing-style', settings: section.settings %}
       {% render 'gap-style', value: section.settings.gap %}
+      --feedback-mobile-grid-columns: {{ section.settings.mobile_columns }};
+      --feedback-mobile-carousel-columns: {{ mobile_carousel_columns }};
     "
   >
     <div class="section-resource-list__header">
@@ -66,6 +75,7 @@
       settings: section.settings,
       carousel_ref: 'customerFeedbackCarousel',
       slide_count: slide_count,
+      autoplay_speed: autoplay_speed,
       slide_width_max: '420px',
       content_type: 'products',
       test_id: 'customer-feedback-list'
@@ -101,6 +111,24 @@
 
   .customer-feedback .resource-list__slide {
     align-self: stretch;
+    overflow: visible;
+  }
+
+  .customer-feedback .resource-list__slide[aria-hidden='false'] {
+    content-visibility: visible;
+  }
+
+  @media (max-width: 749px) {
+    .customer-feedback .resource-list--grid {
+      grid-template-columns: repeat(var(--feedback-mobile-grid-columns, 2), minmax(0, 1fr));
+    }
+
+    .customer-feedback .resource-list__carousel .resource-list__slide {
+      --slide-width: calc(
+        (100% - (var(--feedback-mobile-carousel-columns) - 1) * var(--resource-list-column-gap)) /
+          var(--feedback-mobile-carousel-columns)
+      );
+    }
   }
 
   .customer-feedback .section-resource-list__header {
@@ -170,12 +198,6 @@
       "default": "newest"
     },
     {
-      "type": "checkbox",
-      "id": "verified_only",
-      "label": "t:customer_feedback.verified_only",
-      "default": false
-    },
-    {
       "type": "header",
       "content": "t:content.layout"
     },
@@ -201,6 +223,24 @@
       "label": "t:settings.carousel_on_mobile",
       "default": false,
       "visible_if": "{{ section.settings.layout_type != 'carousel' }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay_carousel",
+      "label": "Autoplay carousel",
+      "default": false,
+      "visible_if": "{{ section.settings.layout_type == 'carousel' or section.settings.carousel_on_mobile }}"
+    },
+    {
+      "type": "range",
+      "id": "autoplay_carousel_speed",
+      "label": "Autoplay interval",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "default": 5,
+      "visible_if": "{{ section.settings.autoplay_carousel and section.settings.layout_type == 'carousel' or section.settings.autoplay_carousel and section.settings.carousel_on_mobile }}"
     },
     {
       "type": "range",

@@ -1,0 +1,46 @@
+{% doc %}
+  Renders the product specifications table.
+  @param {product} item - Product whose specifications are displayed
+{% enddoc %}
+{% capture specification_rows %}
+  {% assign lines = item.metafields.custom.specifications.value | newline_to_br | split: '<br />' %}
+  {% for line in lines %}
+    {% assign line = line | strip %}
+    {% if line contains ':' %}
+      {% assign label = line | split: ':' | first %}
+      {% assign prefix = label | append: ':' %}
+      {% assign detail = line | remove_first: prefix | strip %}
+      {% assign label = label | strip %}
+      {% if label != blank and detail != blank %}
+        <tr><th scope="row">{{ label | escape }}</th><td>{{ detail | escape }}</td></tr>
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+{% endcapture %}
+{% if specification_rows == blank %}
+  {% capture specification_rows %}
+    {% if item.vendor != blank %}
+      <tr><th scope="row">Brand</th><td>{{ item.vendor | escape }}</td></tr>
+    {% endif %}
+    {% if item.type != blank %}
+      <tr><th scope="row">Product type</th><td>{{ item.type | escape }}</td></tr>
+    {% endif %}
+    {% unless item.has_only_default_variant %}
+      {% for option in item.options_with_values %}
+        <tr><th scope="row">{{ option.name | escape }}</th><td>{{ option.values | join: ', ' | escape }}</td></tr>
+      {% endfor %}
+    {% endunless %}
+  {% endcapture %}
+{% endif %}
+{% if specification_rows != blank %}
+  <div class="zuppi-product-specifications">
+    <table aria-label="Product specifications">
+      <thead>
+        <tr><th scope="col">Feature</th><th scope="col">Product detail</th></tr>
+      </thead>
+      <tbody>{{ specification_rows }}</tbody>
+    </table>
+  </div>
+{% else %}
+  <p>Specifications are unavailable for this product.</p>
+{% endif %}

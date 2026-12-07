@@ -8,7 +8,6 @@ class CustomerFeedback extends HTMLElement {
       view: 'homepage',
       limit: this.dataset.limit,
       minRating: this.dataset.minRating,
-      verified: this.dataset.verified,
       order: this.dataset.order,
     });
 

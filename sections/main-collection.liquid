@@ -67,6 +67,9 @@
               class="product-grid__item product-grid__item--{{ forloop.index0 }}"
               data-page="{{ paginate.current_page }}"
               data-product-id="{{ product.id }}"
+              data-zuppi-type="{{ product.type | escape }}"
+              data-zuppi-brand="{{ product.vendor | escape }}"
+              data-zuppi-offer="{% if product.compare_at_price_max > 0 %}sale{% endif %}"
               ref="cards[]"
             >
               {% content_for 'block',

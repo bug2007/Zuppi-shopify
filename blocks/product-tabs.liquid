@@ -1,0 +1,259 @@
+<zuppi-product-tabs
+  class="zuppi-product-tabs"
+  data-mobile-layout="{{ block.settings.mobile_layout }}"
+  aria-label="Product information"
+  style="
+    grid-column: 1 / -1;
+    inline-size: {% if block.settings.width == 'full' %}100%{% else %}var(--full-page-grid-central-column-width, 100%){% endif %};
+    margin-inline: auto;
+    --tab-alignment: {{ block.settings.alignment }};
+    --tab-text: {{ block.settings.text_color }};
+    --tab-active: {{ block.settings.active_color }};
+    --tab-divider: {{ block.settings.divider_color }};
+    --tab-content-gap: {{ block.settings.content_gap }}px;
+    --tab-font: var(--font-{{ block.settings.type_preset }}--family, inherit);
+    --tab-size: {% if block.settings.type_preset == 'custom' %}{{ block.settings.custom_size }}px{% else %}var(--font-{{ block.settings.type_preset }}--size, 1rem){% endif %};
+  "
+  {{ block.shopify_attributes }}
+>
+  <div class="zuppi-product-tabs__labels" role="tablist" aria-label="Product information" hidden></div>
+  {% content_for 'blocks' %}
+</zuppi-product-tabs>
+
+{% stylesheet %}
+  .product-information > .zuppi-product-tabs {
+    display: block;
+    min-inline-size: 0;
+    margin-block: clamp(1.75rem, 5vw, 5rem) clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .product-information > .zuppi-product-tabs[hidden] {
+    display: none;
+  }
+
+  .zuppi-product-tabs__labels:not([hidden]) {
+    display: flex;
+    align-items: stretch;
+    justify-content: var(--tab-alignment, start);
+    justify-content: safe var(--tab-alignment, start);
+    gap: clamp(.5rem, 2vw, 2rem);
+    overflow-x: auto;
+    border-block-end: 1px solid var(--tab-divider);
+  }
+
+  .zuppi-product-tabs__labels button,
+  .zuppi-tab__summary {
+    border: 0;
+    background: transparent;
+    color: var(--tab-text);
+    cursor: pointer;
+    font-family: var(--tab-font);
+    font-size: var(--tab-size);
+  }
+
+  .zuppi-product-tabs__labels button {
+    position: relative;
+    flex: 0 0 auto;
+    padding: .8rem clamp(.25rem, 1vw, .8rem) calc(.8rem + 3px);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .zuppi-product-tabs__labels button::after {
+    position: absolute;
+    inset: auto 0 0;
+    block-size: 3px;
+    background: var(--tab-active);
+    content: '';
+    pointer-events: none;
+    transform: scaleX(0);
+  }
+
+  .zuppi-product-tabs__labels button[aria-selected='true'] {
+    color: var(--tab-active);
+  }
+
+  .zuppi-product-tabs__labels button[aria-selected='true']::after {
+    transform: scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .zuppi-product-tabs__labels button {
+      transition: color 180ms ease;
+    }
+
+    .zuppi-product-tabs__labels button::after {
+      transition: transform 240ms cubic-bezier(.2, .75, .25, 1);
+    }
+
+    .zuppi-product-tabs[data-mode='tabs'] > .zuppi-tab[open] > .zuppi-tab__panel {
+      animation: zuppi-tab-enter 240ms cubic-bezier(.2, .75, .25, 1) both;
+    }
+  }
+
+  @keyframes zuppi-tab-enter {
+    from {
+      opacity: 0;
+      transform: translateY(.4rem);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .zuppi-product-tabs[data-mode='tabs'] > .zuppi-tab:not([open]) {
+    display: none;
+  }
+
+  .zuppi-product-tabs[data-mode='tabs'] > .zuppi-tab > .zuppi-tab__summary {
+    display: none;
+  }
+
+  .zuppi-tab__summary {
+    padding-block: .8rem;
+    border-block-end: 1px solid var(--tab-divider);
+  }
+
+  .zuppi-tab__panel {
+    padding-block-start: var(--tab-content-gap);
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  class ZuppiProductTabs extends HTMLElement {
+    connectedCallback() {
+      if (this.listeners) return;
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+      this.list = this.querySelector(':scope > .zuppi-product-tabs__labels');
+      this.panels = [...this.querySelectorAll(':scope > [data-product-tab]')];
+      if (!this.panels.length) {
+        this.hidden = true;
+        return;
+      }
+      this.breakpoint = window.matchMedia('(max-width: 749px)');
+      this.active = 0;
+      this.buttons = this.panels.map((details, index) => {
+        const panel = details.querySelector(':scope > .zuppi-tab__panel');
+        const label = details.querySelector(':scope > summary');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = panel.id + '-label';
+        button.textContent = label.textContent;
+        button.setAttribute('role', 'tab');
+        button.setAttribute('aria-controls', panel.id);
+        button.addEventListener('click', () => this.select(index), { signal });
+        button.addEventListener('keydown', (event) => {
+          const rtl = getComputedStyle(this).direction === 'rtl';
+          let next;
+          switch (event.key) {
+            case 'ArrowLeft': next = index + (rtl ? 1 : -1); break;
+            case 'ArrowRight': next = index + (rtl ? -1 : 1); break;
+            case 'Home': next = 0; break;
+            case 'End': next = this.buttons.length - 1; break;
+            default: return;
+          }
+          event.preventDefault();
+          next = (next + this.buttons.length) % this.buttons.length;
+          this.select(next);
+          this.buttons[next].focus();
+        }, { signal });
+        return button;
+      });
+      this.list.replaceChildren(...this.buttons);
+      this.breakpoint.addEventListener('change', () => this.setMode(), { signal });
+      this.addEventListener('shopify:block:select', (event) => {
+        const index = this.panels.findIndex((panel) => panel.contains(event.target));
+        if (index !== -1) this.select(index);
+      }, { signal });
+      this.setMode();
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+      this.listeners = null;
+    }
+
+    setMode() {
+      const accordion = this.breakpoint.matches && this.dataset.mobileLayout === 'accordion';
+      this.dataset.mode = accordion ? 'accordion' : 'tabs';
+      this.list.hidden = accordion;
+      this.panels.forEach((details, index) => {
+        const panel = details.querySelector(':scope > .zuppi-tab__panel');
+        if (accordion) {
+          panel.removeAttribute('role');
+          panel.removeAttribute('aria-labelledby');
+          panel.removeAttribute('tabindex');
+        } else {
+          panel.setAttribute('role', 'tabpanel');
+          panel.setAttribute('aria-labelledby', this.buttons[index].id);
+          panel.tabIndex = 0;
+        }
+      });
+      this.select(this.active);
+    }
+
+    select(active) {
+      this.active = active;
+      this.panels.forEach((panel, index) => {
+        const selected = index === active;
+        if (this.dataset.mode === 'tabs' || selected) panel.open = selected;
+        const button = this.buttons[index];
+        button.setAttribute('aria-selected', String(selected));
+        button.tabIndex = selected ? 0 : -1;
+      });
+    }
+  }
+
+  if (!customElements.get('zuppi-product-tabs')) {
+    customElements.define('zuppi-product-tabs', ZuppiProductTabs);
+  }
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Product tabs",
+  "tag": null,
+  "blocks": [{ "type": "_product-tab" }],
+  "settings": [
+    {
+      "type": "select", "id": "width", "label": "Width", "default": "page",
+      "options": [{ "value": "page", "label": "Page" }, { "value": "full", "label": "Full" }]
+    },
+    {
+      "type": "select", "id": "type_preset", "label": "Tab label typography", "default": "paragraph",
+      "options": [
+        { "value": "paragraph", "label": "Paragraph" },
+        { "value": "h4", "label": "Heading 4" },
+        { "value": "h5", "label": "Heading 5" },
+        { "value": "h6", "label": "Heading 6" },
+        { "value": "custom", "label": "Custom size" }
+      ]
+    },
+    { "type": "range", "id": "custom_size", "label": "Label size", "min": 12, "max": 36, "step": 1, "unit": "px", "default": 16, "visible_if": "{{ block.settings.type_preset == 'custom' }}" },
+    { "type": "color", "id": "text_color", "label": "Tab label color", "default": "#536a80" },
+    { "type": "color", "id": "active_color", "label": "Active label and underline color", "default": "#2461a1" },
+    { "type": "color", "id": "divider_color", "label": "Divider color", "default": "#cddfec" },
+    {
+      "type": "select", "id": "alignment", "label": "Tab alignment", "default": "start",
+      "options": [{ "value": "start", "label": "Left" }, { "value": "center", "label": "Center" }]
+    },
+    { "type": "range", "id": "content_gap", "label": "Space below tabs", "min": 0, "max": 64, "step": 2, "unit": "px", "default": 24 },
+    {
+      "type": "select", "id": "mobile_layout", "label": "Mobile layout", "default": "tabs",
+      "options": [{ "value": "tabs", "label": "Scrollable tabs" }, { "value": "accordion", "label": "Accordion" }]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product tabs",
+      "blocks": [
+        { "type": "_product-tab", "settings": { "heading": "Full description", "source": "description" } },
+        { "type": "_product-tab", "settings": { "heading": "Specifications", "source": "specifications", "hide_empty": false } }
+      ]
+    }
+  ]
+}
+{% endschema %}

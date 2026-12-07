@@ -23,6 +23,7 @@
     view-event-payload="{{ product_resource | standard_event_data: 'view' | escape }}"
   {% endunless %}
 >
+  {% render 'zuppi-quick-view-information', item: product_resource %}
   {% if product_resource.media.size > 0 %}
     <div
       class="product-information__media"
@@ -47,6 +48,8 @@
           </a>
         </div>
         {% content_for 'block', type: 'price', id: 'price', closest.product: product_resource %}
+        {% content_for 'block', type: 'sku', id: 'sku', closest.product: product_resource %}
+        {% content_for 'block', type: 'product-inventory', id: 'inventory', closest.product: product_resource %}
         {% content_for 'block', type: 'variant-picker', id: 'variant-picker', closest.product: product_resource %}
         {% content_for 'block', type: 'buy-buttons', id: 'buy-buttons', closest.product: product_resource %}
       </div>

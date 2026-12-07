@@ -16,6 +16,11 @@
   "name": "t:names.product_variant_picker",
   "tag": null,
   "settings": [
+    {"type": "header", "content": "Heading typography"},
+    {"type": "select", "id": "heading_preset", "label": "Text preset", "default": "default", "options": [{"value": "default", "label": "Theme default"}, {"value": "paragraph", "label": "Paragraph"}, {"value": "h1", "label": "Heading 1"}, {"value": "h2", "label": "Heading 2"}, {"value": "h3", "label": "Heading 3"}, {"value": "h4", "label": "Heading 4"}, {"value": "h5", "label": "Heading 5"}, {"value": "h6", "label": "Heading 6"}, {"value": "custom", "label": "Custom"}]},
+    {"type": "select", "id": "heading_font", "label": "Font", "default": "body", "options": [{"value": "body", "label": "Body"}, {"value": "subheading", "label": "Subheading"}, {"value": "heading", "label": "Heading"}, {"value": "accent", "label": "Accent"}], "visible_if": "{{ block.settings.heading_preset == 'custom' }}"},
+    {"type": "range", "id": "heading_size", "label": "Size", "min": 12, "max": 40, "step": 1, "unit": "px", "default": 16, "visible_if": "{{ block.settings.heading_preset == 'custom' }}"},
+    {"type": "checkbox", "id": "heading_bold", "label": "Bold", "default": false},
     {
       "type": "header",
       "content": "t:content.type"
@@ -36,6 +41,7 @@
       ],
       "default": "buttons"
     },
+    {"type": "checkbox", "id": "show_variant_prices", "label": "Show prices in variant buttons", "default": false, "visible_if": "{{ block.settings.variant_style == 'buttons' }}"},
     {
       "type": "checkbox",
       "id": "show_swatches",

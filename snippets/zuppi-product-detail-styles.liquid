@@ -1,0 +1,88 @@
+{% stylesheet %}
+  :is(.product-information, .quick-view-panel) .product-description__overview > :is(h2, h3, h4) {
+    font-size: clamp(1.5rem, 1.15rem + 1vw, 2rem);
+  }
+
+  :is(.product-information, .quick-view-panel) :is(.product-description__benefits, .product-description__care) > :is(h2, h3, h4) {
+    font-size: clamp(1.125rem, .95rem + .55vw, 1.375rem);
+    margin-block-end: var(--font-heading--spacing, 1rem);
+  }
+
+  :is(.product-information, .quick-view-panel) :is(.product-description__benefits, .product-description__care) > :is(h2, h3, h4) + :is(p, ul, ol) {
+    margin-block-start: 0;
+  }
+
+  :is(.product-information, .quick-view-panel) .product-description__benefits {
+    box-sizing: border-box;
+    margin-block: 1rem;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border-radius: 0.75rem;
+    background-color: #e8f4fc;
+    color: #153049;
+  }
+
+  :is(.product-information, .quick-view-panel) :is(.product-description__overview, .product-description__benefits, .product-description__care) > :first-child {
+    margin-block-start: 0;
+  }
+
+  :is(.product-information, .quick-view-panel) :is(.product-description__overview, .product-description__benefits, .product-description__care) > :last-child {
+    margin-block-end: 0;
+  }
+
+  :is(.product-information, .quick-view-panel) .product-description__benefits ul {
+    padding-inline-start: 1.25em;
+    list-style: disc;
+  }
+
+  .zuppi-product-specifications {
+    overflow: hidden;
+    border: 1px solid #cddfec;
+    border-radius: .65rem;
+  }
+
+  .zuppi-product-specifications table {
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .zuppi-product-specifications :is(th, td) {
+    padding: .8rem clamp(.65rem, 2vw, 1.25rem);
+    vertical-align: top;
+    text-align: start;
+  }
+
+  .zuppi-product-specifications thead {
+    background: #2461a1;
+    color: #fff;
+    font-size: .85em;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+  }
+
+  .zuppi-product-specifications thead th {
+    background: #2461a1;
+    color: #fff;
+    text-align: start;
+  }
+
+  .zuppi-product-specifications th:first-child {
+    inline-size: 35%;
+  }
+
+  .zuppi-product-specifications tbody th {
+    border-inline-end: 1px solid #cddfec;
+    font-weight: 600;
+  }
+
+  .zuppi-product-specifications tbody td {
+    color: #536a80;
+  }
+
+  .zuppi-product-specifications tbody tr + tr {
+    border-block-start: 1px solid #cddfec;
+  }
+
+{% endstylesheet %}

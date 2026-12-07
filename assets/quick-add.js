@@ -1,7 +1,7 @@
 import { Component } from '@theme/component';
 import { morph } from '@theme/morph';
 import { DialogComponent, DialogCloseEvent } from '@theme/dialog';
-import { mediaQueryLarge, isMobileBreakpoint, getIOSVersion } from '@theme/utilities';
+import { mediaQueryLarge, getIOSVersion } from '@theme/utilities';
 import VariantPicker from '@theme/variant-picker';
 import { StandardEvents, ProductSelectEvent, CartLinesUpdateEvent } from '@shopify/events';
 
@@ -211,6 +211,7 @@ export class QuickAddComponent extends Component {
 
     const productDetails = dialogComponent.querySelector('.product-details');
     const productMedia = dialogComponent.querySelector('.product-information__media');
+    dialogComponent.querySelector('#quick-add-modal-content')?.scrollTo({ top: 0, behavior: 'instant' });
     productDetails?.scrollTo({ top: 0, behavior: 'instant' });
     productMedia?.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -310,34 +311,43 @@ export class QuickAddComponent extends Component {
 
     if (!productGrid || !modalContent) return;
 
-    if (isMobileBreakpoint()) {
-      const productDetails = productGrid.querySelector('.product-details');
-      const productFormComponent = productGrid.querySelector('product-form-component');
-      const variantPicker = productGrid.querySelector('variant-picker');
-      const productPrice = productGrid.querySelector('product-price');
-      const productTitle = document.createElement('a');
-      productTitle.textContent = this.dataset.productTitle || '';
-
-      // Make product title as a link to the product page
-      productTitle.href = this.productPageUrl;
-
-      const productHeader = document.createElement('div');
-      productHeader.classList.add('product-header');
-
-      productHeader.appendChild(productTitle);
-      if (productPrice) {
-        productHeader.appendChild(productPrice);
-      }
-      productGrid.appendChild(productHeader);
-
-      if (variantPicker) {
-        productGrid.appendChild(variantPicker);
-      }
-      if (productFormComponent) {
-        productGrid.appendChild(productFormComponent);
-      }
-
-      productDetails?.remove();
+    const productDetails = productGrid.querySelector('.product-details');
+    const info = productGrid.querySelector('template[data-quick-view-information]');
+    if (productDetails && info instanceof HTMLTemplateElement) {
+      const extras = info.content.cloneNode(true);
+      const parts = document.createElement('div');
+      parts.className = 'quick-view-purchase';
+      const pageTitle = productDetails.querySelector('h1');
+      const title = pageTitle ?? productDetails.querySelector('.view-product-title');
+      if (title) title.id = 'quick-view-title';
+      const titleBlock = pageTitle?.closest('.text-block') ?? title;
+      const headerGroup = pageTitle?.closest('.group-block');
+      const header = headerGroup && !headerGroup.querySelector('variant-picker, product-form-component')
+        ? headerGroup
+        : titleBlock;
+      const shortDescription = extras.querySelector('.quick-view-intro');
+      const existingDescription = shortDescription && [...productDetails.querySelectorAll('.text-block')].find(
+        (block) => block.textContent.trim() === shortDescription.textContent.trim()
+      );
+      const buyButtons = productDetails.querySelector('.buy-buttons-block');
+      const fields = [
+        headerGroup === header && headerGroup ? null : extras.querySelector('.quick-view-vendor'),
+        header,
+        headerGroup === header && headerGroup ? null : extras.querySelector('.quick-view-rating'),
+        productDetails.querySelector('product-price'),
+        productDetails.querySelector('product-inventory'),
+        productDetails.querySelector('product-sku-component'),
+        existingDescription ?? shortDescription,
+        productDetails.querySelector('variant-picker'),
+        ...[...productDetails.querySelectorAll('product-custom-property-component')].filter(
+          (field) => !buyButtons?.contains(field)
+        ),
+        buyButtons ?? productDetails.querySelector('product-form-component'),
+        extras.querySelector('.quick-view-more'),
+      ];
+      fields.forEach((field) => { if (field && !parts.contains(field)) parts.append(field); });
+      productDetails.replaceChildren(parts);
+      info.remove();
     }
 
     // Sync the view-event-payload attribute and morph children into the modal's product-component
@@ -427,12 +437,12 @@ class QuickAddDialog extends DialogComponent {
         const { html } = detail;
         const anchorElement = /** @type {HTMLAnchorElement} */ (html.querySelector('.view-product-title a'));
         const viewMoreDetailsLink = /** @type {HTMLAnchorElement} */ (this.querySelector('.view-product-title a'));
-        const mobileProductTitle = /** @type {HTMLAnchorElement} */ (this.querySelector('.product-header a'));
+        const fullDetailsLink = /** @type {HTMLAnchorElement | null} */ (this.querySelector('.quick-view-product-link'));
 
         if (!anchorElement) return;
 
         if (viewMoreDetailsLink) viewMoreDetailsLink.href = anchorElement.href;
-        if (mobileProductTitle) mobileProductTitle.href = anchorElement.href;
+        if (fullDetailsLink) fullDetailsLink.href = anchorElement.href;
       })
       .catch((error) => {
         if (error?.name !== 'AbortError') console.warn('[quick-add] Event promise rejected:', error);

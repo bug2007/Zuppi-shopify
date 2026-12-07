@@ -1,0 +1,20 @@
+{%- doc -%}
+  Sets the heading typography for a product option or custom property.
+  @param {object} controls - Block settings containing the heading controls
+{%- enddoc -%}
+{%- assign preset = controls.heading_preset | default: 'default' -%}
+{%- if preset == 'custom' -%}
+  {%- assign size = controls.heading_size | default: 16 -%}
+  font-family: var(--font-{{ controls.heading_font | default: 'body' }}--family);
+  font-size: clamp({{ size | times: 0.9 }}px, calc({{ size | times: 0.825 }}px + {{ size | times: 0.02 }}vw), {{ size }}px);
+{%- elsif preset != 'default' -%}
+  font-family: var(--font-{{ preset }}--family);
+  font-size: var(--font-{{ preset }}--size);
+  font-style: var(--font-{{ preset }}--style);
+  font-weight: var(--font-{{ preset }}--weight);
+  line-height: var(--font-{{ preset }}--line-height);
+  letter-spacing: var(--font-{{ preset }}--letter-spacing);
+{%- endif -%}
+{%- if controls.heading_bold -%}
+  font-weight: 700;
+{%- endif -%}

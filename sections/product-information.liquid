@@ -4,6 +4,12 @@
   {{ closest.product | structured_data }}
 </script>
 
+{% capture breadcrumbs %}
+  {% if section.settings.show_breadcrumbs %}
+    {% content_for 'block', type: '_product-breadcrumbs', id: 'breadcrumbs', closest.product: closest.product %}
+  {% endif %}
+{% endcapture %}
+
 {% capture media_gallery %}
   {%- content_for 'block',
     type: '_product-media-gallery',
@@ -178,6 +184,7 @@
   product: closest.product,
   section_id: section.id,
   settings: section.settings,
+  breadcrumbs: breadcrumbs,
   media_gallery: media_gallery,
   product_details: product_details,
   additional_blocks: additional_blocks
@@ -372,6 +379,8 @@
   }
 {% endstylesheet %}
 
+{% render 'zuppi-product-detail-styles' %}
+
 {% schema %}
 {
   "name": "t:names.product_information",
@@ -387,6 +396,12 @@
     "groups": ["header", "footer"]
   },
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_breadcrumbs",
+      "label": "Show breadcrumbs",
+      "default": false
+    },
     {
       "type": "header",
       "content": "t:content.layout"

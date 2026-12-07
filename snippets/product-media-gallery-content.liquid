@@ -38,13 +38,22 @@
     assign variant_images = selected_product.images | where: 'attached_to_variant?', true | map: 'src'
   endif
 
-  if block_settings.slideshow_controls_style == 'thumbnails'
+  assign desktop_gallery_controls = block_settings.slideshow_controls_style
+  assign mobile_gallery_controls = block_settings.slideshow_mobile_controls_style
+  assign desktop_thumbnail_position = block_settings.thumbnail_position
+  if section.id == 'section-rendering-quick-add'
+    assign desktop_gallery_controls = 'thumbnails'
+    assign mobile_gallery_controls = 'thumbnails'
+    assign desktop_thumbnail_position = 'left'
+  endif
+
+  if desktop_gallery_controls == 'thumbnails'
     assign controls_on_media = false
   else
     assign controls_on_media = true
   endif
 
-  if block_settings.slideshow_mobile_controls_style == 'thumbnails'
+  if mobile_gallery_controls == 'thumbnails'
     assign mobile_controls_on_media = false
   else
     assign mobile_controls_on_media = true
@@ -52,21 +61,21 @@
 
   assign render_slideshow_controls = false
 
-  if media_presentation == 'carousel' or block_settings.slideshow_controls_style == block_settings.slideshow_mobile_controls_style
+  if media_presentation == 'carousel' or desktop_gallery_controls == mobile_gallery_controls
     assign render_slideshow_controls = true
   endif
 
   assign render_mobile_slideshow_controls = false
 
-  if block_settings.slideshow_controls_style != block_settings.slideshow_mobile_controls_style
+  if desktop_gallery_controls != mobile_gallery_controls
     assign slideshow_controls_class = 'mobile:hidden'
 
-    if block_settings.slideshow_mobile_controls_style != 'hint'
+    if mobile_gallery_controls != 'hint'
       assign render_mobile_slideshow_controls = true
     endif
   endif
 
-  assign slideshow_controls_style = block_settings.slideshow_controls_style
+  assign slideshow_controls_style = desktop_gallery_controls
   # Use a counter instead of dots when there are many images to avoid cropping/overflow.
   if slideshow_controls_style == 'dots' and selected_product.media.size > 15
     assign slideshow_controls_style = 'counter'
@@ -91,7 +100,7 @@
   endif
 
   if slideshow_controls_style == 'thumbnails'
-    assign pagination_position = block_settings.thumbnail_position
+    assign pagination_position = desktop_thumbnail_position
   else
     assign pagination_position = 'center'
   endif
@@ -402,7 +411,7 @@
         {% if block_settings.media_columns == "two" and block_settings.large_first_image%}media-gallery--large-first-image{% endif %}
       {% endif %}
       media-gallery--{{ media_presentation }}
-      {% if block_settings.slideshow_mobile_controls_style == 'hint' %}
+      {% if mobile_gallery_controls == 'hint' %}
         media-gallery--hint
       {% endif %}
       {% if block_settings.extend_media %}
@@ -478,7 +487,7 @@
         {% if render_mobile_slideshow_controls %}
           {%- render 'slideshow-controls',
             class: 'desktop:hidden media-gallery__mobile-controls',
-            style: block_settings.slideshow_mobile_controls_style,
+            style: mobile_gallery_controls,
             item_count: sorted_media.size,
             thumbnails: sorted_media,
             controls_on_media: mobile_controls_on_media,
@@ -562,9 +571,13 @@
         <dialog
           class="dialog-zoomed-gallery__dialog"
           ref="dialog"
+          aria-labelledby="zoom-dialog-title-{{ block_id }}"
           on:keydown="/handleKeyDown"
           scroll-lock
         >
+          <div class="dialog-zoomed-gallery__header">
+            <span id="zoom-dialog-title-{{ block_id }}">{{ selected_product.title | escape }}</span>
+          </div>
           <button
             type="button"
             class="button button-unstyled close-button dialog-zoomed-gallery__close-button"
@@ -574,6 +587,16 @@
             <span class="visually-hidden">{{ 'actions.close' | t }}</span>
             {{ 'icon-close.svg' | inline_asset_content }}
           </button>
+          {% if sorted_media.size > 1 %}
+            <button type="button" class="button button-unstyled dialog-zoomed-gallery__arrow" data-zoom-previous
+              aria-label="{{ 'accessibility.slideshow_previous' | t }}" on:click="/previous" hidden>
+              {{ 'icon-chevron-left.svg' | inline_asset_content }}
+            </button>
+            <button type="button" class="button button-unstyled dialog-zoomed-gallery__arrow" data-zoom-next
+              aria-label="{{ 'accessibility.slideshow_next' | t }}" on:click="/next">
+              {{ 'icon-chevron-right.svg' | inline_asset_content }}
+            </button>
+          {% endif %}
           <div class="dialog-thumbnails-list-container">
             <scroll-hint
               class="dialog-thumbnails-list list-unstyled"
@@ -629,9 +652,6 @@
                 class="{{ product_media_container_class | remove: 'media-fit-cover' }} product-media-container--{{ media.media_type }}{% if media.media_type == 'image' %} product-media-container--zoomable{% endif %}"
                 style="{% if block_settings.aspect_ratio == 'adapt' %} --media-preview-ratio: {{ media.preview_image.aspect_ratio | default: 1.0 }};{% endif %}"
                 ref="media[]"
-                {% if media.media_type == 'image' %}
-                  on:click="/close"
-                {% endif %}
               >
                 {% if media.media_type == 'image' %}
                   <drag-zoom-wrapper class="product-media__drag-zoom-wrapper">
@@ -736,31 +756,6 @@
 
   .dialog--closed .dialog-thumbnails-list {
     animation: thumbnailsSlideOutBottom var(--animation-speed) var(--animation-easing) forwards;
-  }
-
-  @media screen and (min-width: 750px) {
-    .dialog-thumbnails-list {
-      position: fixed;
-      flex-direction: column;
-      inset-block: 50% auto;
-      inset-inline: auto var(--margin-lg);
-
-      /* Keep the inline-end-anchored thumbnail rail clear of the side notch (viewport-fit=cover) */
-      inset-inline-end: var(--safe-area-inset-right);
-      max-height: calc(100vh - 200px);
-      overflow-y: auto;
-      animation: thumbnailsSlideInTop var(--spring-d220-b0-duration) var(--spring-d220-b0-easing) forwards;
-      animation-delay: calc(var(--spring-d220-b0-duration) * 0.5);
-    }
-
-    /* Safe-area env() values are physical; in RTL the rail sits by the left-side notch */
-    [dir='rtl'] .dialog-thumbnails-list {
-      inset-inline-end: var(--safe-area-inset-left);
-    }
-
-    .dialog--closed .dialog-thumbnails-list {
-      animation: thumbnailsSlideOutTop var(--animation-speed) var(--animation-easing) forwards;
-    }
   }
 
   .dialog-thumbnails-list__thumbnail {
@@ -947,9 +942,105 @@
     }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .dialog-zoomed-gallery__dialog[open]:not(.dialog--closed) {
+      animation: zuppi-lightbox-fade-in 180ms ease-out both;
+    }
+
+    .dialog-zoomed-gallery__dialog[open]:not(.dialog--closed) > .dialog-zoomed-gallery {
+      animation: zuppi-lightbox-fade-in 240ms ease-out 45ms both;
+    }
+  }
+
+  @keyframes zuppi-lightbox-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .dialog-zoomed-gallery__header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--layer-raised);
+    display: flex;
+    align-items: center;
+    min-block-size: 3.5rem;
+    padding-inline: max(1rem, var(--page-margin)) 4rem;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    border-block-end: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  .dialog-zoomed-gallery__header span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dialog-zoomed-gallery__arrow.button {
+    position: fixed;
+    inset-block-start: 50%;
+    z-index: var(--layer-raised);
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    transform: translateY(-50%);
+    border: 1px solid var(--color-primary-button-background);
+    border-radius: 50%;
+    background: var(--color-background);
+    color: var(--color-primary-button-background);
+  }
+
+  .dialog-zoomed-gallery__arrow[hidden] { display: none; }
+  .dialog-zoomed-gallery__arrow[data-zoom-previous] { inset-inline-start: 1rem; }
+  .dialog-zoomed-gallery__arrow[data-zoom-next] { inset-inline-end: 1rem; }
+  .dialog-zoomed-gallery__arrow svg { inline-size: .75rem; block-size: .75rem; }
+  [dir='rtl'] .dialog-zoomed-gallery__arrow svg { transform: scaleX(-1); }
+
+  .dialog-zoomed-gallery {
+    display: flex;
+    block-size: 100%;
+    overflow: hidden;
+    cursor: default;
+  }
+
+  .dialog-zoomed-gallery > .product-media-container {
+    flex: 0 0 100%;
+    min-inline-size: 0;
+    block-size: 100%;
+    box-sizing: border-box;
+    padding: 3.75rem clamp(3.5rem, 7vw, 6rem) calc(var(--thumbnail-width) + 2rem);
+  }
+
+  .dialog-zoomed-gallery .product-media__drag-zoom-wrapper {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: hidden;
+  }
+
+  .dialog-zoomed-gallery .product-media__drag-zoom-wrapper .product-media {
+    block-size: 100%;
+    inline-size: 100%;
+    aspect-ratio: auto;
+    overflow: hidden;
+  }
+
+  .dialog-zoomed-gallery .product-media__drag-zoom-wrapper .product-media__image {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    object-position: center;
+    cursor: zoom-in;
+    user-select: none;
+    transform: scale(var(--drag-zoom-scale, 1))
+      translate(var(--drag-zoom-translate-x, 0px), var(--drag-zoom-translate-y, 0px));
+  }
+
+  .dialog-zoomed-gallery [data-zoomed] .product-media__image { cursor: zoom-out; }
+
   .dialog-zoomed-gallery__close-button {
-    color: #fff;
-    mix-blend-mode: difference;
+    color: var(--color-foreground);
     z-index: var(--layer-raised);
   }
 

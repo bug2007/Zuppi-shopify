@@ -19,11 +19,11 @@ export class DragZoomWrapper extends Component {
   requiredRefs = ['image'];
   #controller = new AbortController();
   /** @type {number} */
-  #scale = DEFAULT_ZOOM;
+  #scale = MIN_ZOOM;
   /** @type {number} */
   #initialDistance = 0;
   /** @type {number} */
-  #startScale = DEFAULT_ZOOM;
+  #startScale = MIN_ZOOM;
   /** @type {Point} */
   #translate = { x: 0, y: 0 };
   /** @type {Point} */
@@ -58,10 +58,44 @@ export class DragZoomWrapper extends Component {
     this.#initResizeListener();
     window.addEventListener(DialogCloseEvent.eventName, this.#resetZoom);
 
+    const { signal } = this.#controller;
+    this.addEventListener('pointermove', this.#handleMouseMove, { signal });
+    this.addEventListener('pointerup', this.#handleMouseClick, { signal });
+    this.addEventListener('dragstart', preventDefault, { signal });
+    this.addEventListener('reset-zoom', this.#resetZoom, { signal });
+
     if (!isMobileBreakpoint()) return;
 
     this.#initEventListeners();
     this.#updateTransform();
+  }
+
+  /** @param {PointerEvent} event */
+  #handleMouseClick = (event) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || event.target !== this.#image) return;
+    if (this.#scale > MIN_ZOOM) {
+      this.#resetZoom();
+      return;
+    }
+
+    this.#scale = 2;
+    this.#panToPointer(event);
+  };
+
+  /** @param {PointerEvent} event */
+  #handleMouseMove = (event) => {
+    if (event.pointerType !== 'mouse' || this.#scale <= MIN_ZOOM) return;
+    this.#panToPointer(event);
+  };
+
+  /** @param {PointerEvent} event */
+  #panToPointer(event) {
+    const bounds = this.getBoundingClientRect();
+    this.#translate = {
+      x: (bounds.left + bounds.width / 2 - event.clientX) * (1 - 1 / this.#scale),
+      y: (bounds.top + bounds.height / 2 - event.clientY) * (1 - 1 / this.#scale),
+    };
+    this.#requestUpdateTransform();
   }
 
   #initResizeListener() {
@@ -166,8 +200,8 @@ export class DragZoomWrapper extends Component {
   }
 
   /**
-   * Start a drag gesture with a single touch
-   * @param {Touch} touch
+   * Start a drag gesture with a single pointer
+   * @param {Touch | PointerEvent} touch
    */
   #startDragGestureFromTouch(touch) {
     this.#startPosition = { x: touch.clientX, y: touch.clientY };
@@ -303,8 +337,8 @@ export class DragZoomWrapper extends Component {
   }
 
   /**
-   * Process drag gesture from touch
-   * @param {Touch} touch
+   * Process a drag gesture from a pointer
+   * @param {Touch | PointerEvent} touch
    */
   #processDragGesture(touch) {
     // Check if we've moved beyond the drag threshold
@@ -396,15 +430,9 @@ export class DragZoomWrapper extends Component {
     const scaledImageWidth = actualImageWidth * this.#scale;
     const scaledImageHeight = actualImageHeight * this.#scale;
 
-    // SIMPLE APPROACH: Calculate constraints directly from image content dimensions
-    // If image content is larger than wrapper, calculate max translation directly
-
-    const horizontalOverflow = Math.max(0, scaledImageWidth - wrapperRect.width);
-    const verticalOverflow = Math.max(0, scaledImageHeight - wrapperRect.height);
-
-    // Max translation is half the overflow (since image starts centered)
-    const maxTranslateX = horizontalOverflow / 2 / this.#scale;
-    const maxTranslateY = verticalOverflow / 2 / this.#scale;
+    // Keep the fitted photo area covered while panning, including on letterboxed axes.
+    const maxTranslateX = (scaledImageWidth - actualImageWidth) / 2 / this.#scale;
+    const maxTranslateY = (scaledImageHeight - actualImageHeight) / 2 / this.#scale;
 
     // Apply symmetric constraints (object-fit: contain behavior)
     // Image starts centered, can move maxTranslate in each direction
@@ -440,19 +468,21 @@ export class DragZoomWrapper extends Component {
     this.#animationFrame = null;
 
     this.#constrainTranslation();
+    this.toggleAttribute('data-zoomed', this.#scale > MIN_ZOOM);
     this.style.setProperty('--drag-zoom-scale', this.#scale.toString());
     this.style.setProperty('--drag-zoom-translate-x', `${this.#translate.x}px`);
     this.style.setProperty('--drag-zoom-translate-y', `${this.#translate.y}px`);
   };
 
   /**
-   * Reset zoom to default state (1.5x scale, centered position)
+   * Reset zoom to the fitted image
    * Called when zoom is exited/closed
    */
   #resetZoom = () => {
     // Reset scale and translation to defaults
-    this.#scale = DEFAULT_ZOOM;
-    this.#startScale = DEFAULT_ZOOM;
+    this.#scale = MIN_ZOOM;
+    this.#startScale = MIN_ZOOM;
+    this.#hasManualZoom = false;
     this.#translate.x = 0;
     this.#translate.y = 0;
 
@@ -465,7 +495,8 @@ export class DragZoomWrapper extends Component {
     this.#hasDraggedBeyondThreshold = false;
 
     // Update CSS properties to reflect reset state
-    this.style.setProperty('--drag-zoom-scale', DEFAULT_ZOOM.toString());
+    this.style.setProperty('--drag-zoom-scale', MIN_ZOOM.toString());
+    this.removeAttribute('data-zoomed');
     this.style.setProperty('--drag-zoom-translate-x', '0px');
     this.style.setProperty('--drag-zoom-translate-y', '0px');
   };
@@ -478,8 +509,8 @@ export class DragZoomWrapper extends Component {
 
 /**
  * Calculate distance between two points or touches
- * @param {Point | Touch} point1 - First point or touch
- * @param {Point | Touch} point2 - Second point or touch
+ * @param {Point | Touch | PointerEvent} point1 - First point or touch
+ * @param {Point | Touch | PointerEvent} point2 - Second point or touch
  * @returns {number} Distance between the points
  */
 function getDistance(point1, point2) {

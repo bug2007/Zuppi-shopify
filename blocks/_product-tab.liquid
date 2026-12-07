@@ -1,0 +1,49 @@
+{% liquid
+  assign item = closest.product | default: product
+%}
+{% capture content %}
+  {% case block.settings.source %}
+    {% when 'description' %}
+      {% if item.description != blank %}<div class="rte">{{ item.description }}</div>{% endif %}
+    {% when 'specifications' %}
+      {% if block.settings.hide_empty == false or item.metafields.custom.specifications.value != blank %}
+        {% render 'zuppi-product-specifications', item: item %}
+      {% endif %}
+    {% when 'custom' %}
+      {{ block.settings.text }}
+      {% content_for 'blocks', closest.product: item %}
+  {% endcase %}
+{% endcapture %}
+{% assign content = content | strip %}
+{% if block.settings.heading != blank %}
+  {% if content != blank or block.settings.hide_empty == false or request.design_mode %}
+    <details open class="zuppi-tab" data-product-tab {{ block.shopify_attributes }}>
+      <summary class="zuppi-tab__summary">{{ block.settings.heading | escape }}</summary>
+      <div class="zuppi-tab__panel" id="ProductTabPanel-{{ section.id }}-{{ block.id }}">
+        {{ content }}
+      </div>
+    </details>
+  {% endif %}
+{% endif %}
+
+{% schema %}
+{
+  "name": "Tab",
+  "tag": null,
+  "blocks": [{ "type": "@theme" }, { "type": "@app" }],
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Label", "default": "Tab" },
+    {
+      "type": "select", "id": "source", "label": "Content source", "default": "custom",
+      "options": [
+        { "value": "custom", "label": "Custom content and blocks" },
+        { "value": "description", "label": "Product description" },
+        { "value": "specifications", "label": "Specifications table" }
+      ]
+    },
+    { "type": "richtext", "id": "text", "label": "Text", "visible_if": "{{ block.settings.source == 'custom' }}" },
+    { "type": "checkbox", "id": "hide_empty", "label": "Hide when empty", "default": true }
+  ],
+  "presets": [{ "name": "Tab" }]
+}
+{% endschema %}

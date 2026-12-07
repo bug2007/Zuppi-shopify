@@ -9,18 +9,23 @@
 
 {% liquid
   assign s = section.settings
+  assign banner_collection = closest.collection | default: collection
 
   # Find the current collection in the menu, either at the top level or one level down
   assign collection_menu = s.menu | default: linklists['main-menu']
   assign parent_link = nil
   assign category_link = nil
   for item in collection_menu.links
-    if item.type == 'collection_link' and item.object.handle == collection.handle
+    assign item_handle = item.url | split: '/collections/' | last | split: '/' | first | split: '?' | first
+    assign item_handle = item.object.handle | default: item_handle
+    if item_handle == banner_collection.handle and item_handle != blank and item.url contains '/collections/'
       assign category_link = item
       break
     endif
     for child in item.links
-      if child.type == 'collection_link' and child.object.handle == collection.handle
+      assign child_handle = child.url | split: '/collections/' | last | split: '/' | first | split: '?' | first
+      assign child_handle = child.object.handle | default: child_handle
+      if child_handle == banner_collection.handle and child_handle != blank and child.url contains '/collections/'
         assign parent_link = item
         assign category_link = child
         break
@@ -32,16 +37,20 @@
   endfor
 
   assign parent_handle = ''
-  if parent_link and parent_link.type == 'collection_link'
-    assign parent_handle = parent_link.object.handle
+  if parent_link.url contains '/collections/'
+    assign parent_handle = parent_link.url | split: '/collections/' | last | split: '/' | first | split: '?' | first
+    assign parent_handle = parent_link.object.handle | default: parent_handle
   endif
 
   assign own_entry = nil
   assign parent_entry = nil
   for block in section.blocks
+    unless block.type == 'banner'
+      continue
+    endunless
     assign block_handle = block.settings.collection.handle
     if block_handle != blank
-      if block_handle == collection.handle
+      if block_handle == banner_collection.handle
         assign own_entry = block
       elsif block_handle == parent_handle
         assign parent_entry = block
@@ -50,205 +59,224 @@
   endfor
   assign entry = own_entry | default: parent_entry
 
-  assign banner_image = entry.settings.background_image | default: s.background_image
+  assign banner_image = entry.settings.background_image | default: banner_collection.image | default: s.background_image
+  assign pet_handles = 'dogs,cats,birds,fish,small-pets,reptiles' | split: ','
+  assign fallback_handle = banner_collection.handle
+  if parent_handle != blank
+    assign fallback_handle = parent_handle
+  endif
+  assign fallback_image = fallback_handle | prepend: 'zuppi-' | append: '.webp'
   assign banner_color = entry.settings.background_color | default: s.background_color
   assign banner_text = entry.settings.text_color | default: s.text_color
 
   # A description typed for this exact collection wins, then the collection's own description
-  assign description = own_entry.settings.description | default: collection.description
+  assign description = own_entry.settings.description | default: banner_collection.description
 %}
 
 <div
-  class="zuppi-collection-banner"
+  class="zuppi-collection-heading zuppi-collection-heading--{{ s.banner_width }}"
   style="
     --zuppi-banner-color: {{ banner_color }};
     --zuppi-banner-text: {{ banner_text }};
     --zuppi-banner-height: {{ s.banner_height }}px;
+    --zuppi-banner-radius: {{ s.banner_radius }}px;
+    --zuppi-mobile-image-height: {{ s.mobile_image_height }}px;
+    --zuppi-image-share: {{ s.image_share }}%;
+    --zuppi-pill-background: {{ s.pill_background }};
+    --zuppi-pill-active-background: {{ s.pill_active_background }};
+    --zuppi-pill-text: {{ s.pill_text }};
+    {% render 'zuppi-role-typography', controls: s, roles: 'banner_title:h1,banner_link:paragraph', full: true %}
   "
 >
-  {% if banner_image %}
-    {%- liquid
-      assign focal_point = banner_image.presentation.focal_point | default: '50% 50%'
-    -%}
-    {{
-      banner_image
-      | image_url: width: 3840
-      | image_tag:
-        class: 'zuppi-collection-banner__image',
-        widths: '750, 1100, 1500, 2000, 2600, 3200, 3840',
-        sizes: '100vw',
-        alt: '',
-        loading: 'eager',
-        fetchpriority: 'high',
-        style: 'object-position: [point];'
-      | replace: '[point]', focal_point
-    }}
-  {% endif %}
-
-  {% if s.toggle_overlay %}
-    {% render 'overlay', settings: s, layer: '-1' %}
-  {% endif %}
-
-  <div class="zuppi-collection-banner__content">
-    <div class="zuppi-collection-banner__trail">
-      <a href="{{ routes.root_url }}">{{ 'accessibility.link_to_home' | t }}</a>
-      <span aria-hidden="true">/</span>
-      {% if parent_link %}
-        <a href="{{ parent_link.url }}">{{ parent_link.title | escape }}</a>
-        <span aria-hidden="true">/</span>
-      {% endif %}
-      <span aria-current="page">{{ collection.title | escape }}</span>
-    </div>
-
-    <h1>{{ collection.title | escape }}</h1>
-
-    {% if s.show_description and description != blank %}
-      <div
-        class="
-          zuppi-collection-banner__description text-block {{ s.type_preset }}
-          {% if s.type_preset == 'rte' or s.type_preset == 'paragraph' %} rte{% endif %}
-          {% if s.type_preset == 'custom' %} custom-typography{% if s.font_size != blank %} custom-font-size{% endif %}{% endif %}
-        "
-        style="
-          {% render 'typography-style', settings: s %}
-          {% if s.type_preset == 'custom' %}font-family: {{ s.font }};{% endif %}
-          {% if s.description_color != blank %}color: {{ s.description_color }};{% endif %}
-          --zuppi-description-width: {{ s.description_width }}ch;
-        "
-      >
-        {{ description }}
+  <div class="zuppi-collection-heading__panel{% if banner_image != blank or pet_handles contains fallback_handle %} zuppi-collection-heading__panel--media{% endif %}">
+    {% if banner_image != blank or pet_handles contains fallback_handle %}
+      <div class="zuppi-collection-heading__media">
+        {% if banner_image != blank %}
+          {{ banner_image | image_url: width: 1600 | image_tag: widths: '360, 540, 750, 1100, 1600', sizes: '(max-width: 749px) 100vw, 40vw', loading: 'eager', alt: '' }}
+        {% else %}
+          <img src="{{ fallback_image | asset_url }}" alt="" width="800" height="600">
+        {% endif %}
+        {% if s.toggle_overlay %}{% render 'overlay', settings: s %}{% endif %}
       </div>
     {% endif %}
-
-    {% if s.show_subcategories and category_link.links.size > 0 %}
-      <ul class="zuppi-collection-banner__links list-unstyled">
-        {% for link in category_link.links %}
-          <li>
-            <a
-              href="{{ link.url }}"
-              {% if link.current %}
-                aria-current="page"
-              {% endif %}
-            >{{ link.title | escape }}</a>
-          </li>
-        {% endfor %}
-      </ul>
-    {% endif %}
+    <div class="zuppi-collection-heading__content" {{ entry.shopify_attributes }}>
+      {% for block in section.blocks %}
+        {% if block.type == 'breadcrumbs' %}
+          {% render 'zuppi-breadcrumbs', item: banner_collection, block: block, parent_link: parent_link %}
+        {% endif %}
+      {% endfor %}
+      <h1>{{ banner_collection.title | escape }}</h1>
+      {% if s.show_description and description != blank %}
+        <div class="zuppi-collection-heading__description text-block {{ s.type_preset }} rte{% if s.type_preset == 'custom' %} custom-typography{% if s.font_size != blank %} custom-font-size{% endif %}{% endif %}"
+          style="{% render 'typography-style', settings: s %} --zuppi-description-width: {{ s.description_width }}ch;{% if s.description_color != blank %} color: {{ s.description_color }};{% endif %}">
+          {{ description }}
+        </div>
+      {% endif %}
+      {% if s.show_subcategories and category_link.links.size > 0 %}
+        <ul class="zuppi-collection-heading__links list-unstyled" role="list">
+          {% for link in category_link.links %}
+            <li><a href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
   </div>
 </div>
-
 {% render 'text-block-styles' %}
 
 {% stylesheet %}
-  .zuppi-collection-banner {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: center;
-    min-block-size: var(--zuppi-banner-height);
-    margin-bottom: 1rem;
-    inline-size: 100%;
-    overflow: hidden;
-    color: var(--zuppi-banner-text);
-    background: var(--zuppi-banner-color);
+  .zuppi-collection-heading {
+    inline-size: var(--full-page-grid-central-column-width, calc(100% - var(--page-margin) * 2));
+    max-inline-size: min(var(--page-content-width), calc(100% - var(--page-margin) * 2));
+    margin: clamp(1rem, 3vw, 2.5rem) auto;
   }
 
-  .zuppi-collection-banner__image {
+  .zuppi-collection-heading--full {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+
+  .zuppi-collection-heading__panel {
+    display: grid;
+    min-inline-size: 0;
+    border-radius: var(--zuppi-banner-radius);
+    overflow: hidden;
+    background: var(--zuppi-banner-color);
+    color: var(--zuppi-banner-text);
+  }
+
+  .zuppi-collection-heading__media {
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: var(--zuppi-mobile-image-height);
+  }
+
+  .zuppi-collection-heading__media img {
     position: absolute;
     inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
+    inline-size: 100%;
+    block-size: 100%;
     object-fit: cover;
   }
 
-  .zuppi-collection-banner__content {
+  .zuppi-collection-heading__content {
+    align-self: center;
     min-inline-size: 0;
-    padding: clamp(1.35rem, 4vw, 4rem);
+    display: grid;
+    justify-items: start;
+    gap: clamp(.75rem, 1.2vw, 1.25rem);
+    padding: clamp(1rem, 2.5vw, 3rem);
   }
 
-  .zuppi-collection-banner__trail {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.82rem;
-    margin-block-end: 0.9rem;
+  .zuppi-collection-heading__content > .product-breadcrumbs {
+    max-inline-size: 100%;
   }
 
-  .zuppi-collection-banner__trail a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-  }
-
-  .zuppi-collection-banner h1 {
-    color: inherit;
+  .zuppi-collection-heading h1 {
     margin: 0;
-    font-size: clamp(2.75rem, 8vw, 7rem);
-    font-weight: 800;
-    letter-spacing: -0.06em;
-    line-height: 1;
+    color: inherit;
+    font-family: var(--zuppi-banner_title-font);
+    font-size: var(--zuppi-banner_title-size);
+    font-weight: var(--zuppi-banner_title-weight);
+    line-height: var(--zuppi-banner_title-line-height, 1);
+    letter-spacing: var(--zuppi-banner_title-letter-spacing, normal);
+    text-transform: var(--zuppi-banner_title-case, none);
+    text-wrap: var(--zuppi-banner_title-wrap, pretty);
     overflow-wrap: anywhere;
   }
 
-  .zuppi-collection-banner .zuppi-collection-banner__description {
-    margin-block: 0.8rem 0;
-    max-inline-size: var(--zuppi-description-width);
-  }
+  .zuppi-collection-heading__description { max-inline-size: var(--zuppi-description-width); }
+  .zuppi-collection-heading__description > :first-child { margin-block-start: 0; }
+  .zuppi-collection-heading__description > :last-child { margin-block-end: 0; }
 
-  .zuppi-collection-banner__description :is(p, a, h1, h2, h3, h4, h5, h6, li) {
-    color: inherit;
-  }
-
-  .zuppi-collection-banner__links {
+  .zuppi-collection-heading__links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 1.05rem 0 0;
+    gap: .4rem;
+    margin: 0;
     padding: 0;
   }
 
-  .zuppi-collection-banner__links a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-    padding: 0.45rem 0.95rem;
-    border: 1px solid #ffffff;
+  .zuppi-collection-heading__links a {
+    display: block;
+    padding: .45em .85em;
     border-radius: 50rem;
-    background: #ffffff;
-    color: #17324d;
-    font-size: 0.875rem;
-    font-weight: 650;
+    background: var(--zuppi-pill-background);
+    color: var(--zuppi-pill-text);
+    text-decoration: none;
+    font-family: var(--zuppi-banner_link-font);
+    font-size: var(--zuppi-banner_link-size);
+    font-weight: var(--zuppi-banner_link-weight, 600);
+    line-height: var(--zuppi-banner_link-line-height, normal);
+    letter-spacing: var(--zuppi-banner_link-letter-spacing, normal);
+    text-transform: var(--zuppi-banner_link-case, none);
+    text-wrap: var(--zuppi-banner_link-wrap, pretty);
+  }
+
+  .zuppi-collection-heading__links a:is(:hover, :focus-visible) {
     text-decoration: none;
   }
 
-  .zuppi-collection-banner__links a:is(:hover, :focus-visible, [aria-current='page']) {
-    background: #e3f2fc;
+  .zuppi-collection-heading__links a[aria-current='page'] {
+    background: var(--zuppi-pill-active-background);
+    text-decoration: none;
   }
 
-  @media (max-width: 699px) {
-    .zuppi-collection-banner {
-      align-items: flex-start;
-    }
+  @media (min-width: 750px) {
+    .zuppi-collection-heading__panel { min-block-size: var(--zuppi-banner-height); }
+    .zuppi-collection-heading__panel--media { grid-template-columns: minmax(0, 1fr) minmax(0, var(--zuppi-image-share)); }
+    .zuppi-collection-heading__media { grid-area: 1 / 2; }
+    .zuppi-collection-heading__content { grid-area: 1 / 1; }
   }
 {% endstylesheet %}
 
 {% schema %}
 {
   "name": "t:names.collection_banner",
-  "enabled_on": { "templates": ["collection"] },
+  "enabled_on": {
+    "templates": [
+      "collection"
+    ]
+  },
   "settings": [
-    { "type": "header", "content": "t:content.banner_background" },
-    { "type": "image_picker", "id": "background_image", "label": "t:settings.banner_default_image", "info": "t:info.banner_default_image" },
-    { "type": "checkbox", "id": "toggle_overlay", "label": "t:settings.media_overlay", "default": false },
-    { "type": "color", "id": "overlay_color", "label": "t:settings.overlay_color", "alpha": true, "default": "#00000026", "visible_if": "{{ section.settings.toggle_overlay }}" },
+    {
+      "type": "header",
+      "content": "t:content.banner_background"
+    },
+    {
+      "type": "image_picker",
+      "id": "background_image",
+      "label": "t:settings.banner_default_image",
+      "info": "t:info.banner_default_image"
+    },
+    {
+      "type": "checkbox",
+      "id": "toggle_overlay",
+      "label": "t:settings.media_overlay",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "t:settings.overlay_color",
+      "alpha": true,
+      "default": "#00000026",
+      "visible_if": "{{ section.settings.toggle_overlay }}"
+    },
     {
       "type": "select",
       "id": "overlay_style",
       "label": "t:settings.overlay_style",
       "options": [
-        { "value": "solid", "label": "t:options.solid" },
-        { "value": "gradient", "label": "t:options.gradient" }
+        {
+          "value": "solid",
+          "label": "t:options.solid"
+        },
+        {
+          "value": "gradient",
+          "label": "t:options.gradient"
+        }
       ],
       "default": "solid",
       "visible_if": "{{ section.settings.toggle_overlay }}"
@@ -258,37 +286,119 @@
       "id": "gradient_direction",
       "label": "t:settings.gradient_direction",
       "options": [
-        { "value": "to top", "label": "t:options.up" },
-        { "value": "to bottom", "label": "t:options.down" }
+        {
+          "value": "to top",
+          "label": "t:options.up"
+        },
+        {
+          "value": "to bottom",
+          "label": "t:options.down"
+        }
       ],
       "default": "to top",
       "visible_if": "{{ section.settings.toggle_overlay and section.settings.overlay_style == 'gradient' }}"
     },
-    { "type": "color", "id": "background_color", "label": "t:settings.background_color", "default": "{{ settings.color_palette.color1 }}" },
-    { "type": "color", "id": "text_color", "label": "t:settings.text_color", "default": "{{ settings.color_palette.background }}" },
-    { "type": "range", "id": "banner_height", "label": "t:settings.banner_height", "min": 200, "max": 600, "step": 20, "unit": "px", "default": 340 },
-
-    { "type": "header", "content": "t:content.banner_subcategories" },
-    { "type": "checkbox", "id": "show_subcategories", "label": "t:settings.show_subcategories", "default": true },
-    { "type": "link_list", "id": "menu", "label": "t:settings.banner_menu", "info": "t:info.banner_menu", "default": "main-menu" },
-
-    { "type": "header", "content": "t:content.banner_description" },
-    { "type": "checkbox", "id": "show_description", "label": "t:settings.show_banner_description", "default": true },
-    { "type": "range", "id": "description_width", "label": "t:settings.banner_description_width", "min": 20, "max": 90, "step": 1, "unit": "ch", "default": 47, "visible_if": "{{ section.settings.show_description }}" },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "default": "#e1f0fa"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "t:settings.text_color",
+      "default": "#153049"
+    },
+    {
+      "type": "range",
+      "id": "banner_height",
+      "label": "t:settings.banner_height",
+      "min": 200,
+      "max": 600,
+      "step": 20,
+      "unit": "px",
+      "default": 340
+    },
+    {
+      "type": "header",
+      "content": "t:content.banner_subcategories"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_subcategories",
+      "label": "t:settings.show_subcategories",
+      "default": true
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "t:settings.banner_menu",
+      "info": "t:info.banner_menu",
+      "default": "main-menu"
+    },
+    {
+      "type": "header",
+      "content": "t:content.banner_description"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "t:settings.show_banner_description",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "description_width",
+      "label": "t:settings.banner_description_width",
+      "min": 20,
+      "max": 90,
+      "step": 1,
+      "unit": "ch",
+      "default": 47,
+      "visible_if": "{{ section.settings.show_description }}"
+    },
     {
       "type": "select",
       "id": "type_preset",
       "label": "t:settings.preset",
       "options": [
-        { "value": "rte", "label": "t:options.default" },
-        { "value": "paragraph", "label": "t:options.paragraph" },
-        { "value": "h1", "label": "t:options.h1" },
-        { "value": "h2", "label": "t:options.h2" },
-        { "value": "h3", "label": "t:options.h3" },
-        { "value": "h4", "label": "t:options.h4" },
-        { "value": "h5", "label": "t:options.h5" },
-        { "value": "h6", "label": "t:options.h6" },
-        { "value": "custom", "label": "t:options.custom" }
+        {
+          "value": "rte",
+          "label": "t:options.default"
+        },
+        {
+          "value": "paragraph",
+          "label": "t:options.paragraph"
+        },
+        {
+          "value": "h1",
+          "label": "t:options.h1"
+        },
+        {
+          "value": "h2",
+          "label": "t:options.h2"
+        },
+        {
+          "value": "h3",
+          "label": "t:options.h3"
+        },
+        {
+          "value": "h4",
+          "label": "t:options.h4"
+        },
+        {
+          "value": "h5",
+          "label": "t:options.h5"
+        },
+        {
+          "value": "h6",
+          "label": "t:options.h6"
+        },
+        {
+          "value": "custom",
+          "label": "t:options.custom"
+        }
       ],
       "default": "rte",
       "info": "t:info.edit_presets_in_theme_settings",
@@ -299,10 +409,22 @@
       "id": "font",
       "label": "t:settings.font",
       "options": [
-        { "value": "var(--font-body--family)", "label": "t:options.body" },
-        { "value": "var(--font-subheading--family)", "label": "t:options.subheading" },
-        { "value": "var(--font-heading--family)", "label": "t:options.heading" },
-        { "value": "var(--font-accent--family)", "label": "t:options.accent" }
+        {
+          "value": "var(--font-body--family)",
+          "label": "t:options.body"
+        },
+        {
+          "value": "var(--font-subheading--family)",
+          "label": "t:options.subheading"
+        },
+        {
+          "value": "var(--font-heading--family)",
+          "label": "t:options.heading"
+        },
+        {
+          "value": "var(--font-accent--family)",
+          "label": "t:options.accent"
+        }
       ],
       "default": "var(--font-body--family)",
       "visible_if": "{{ section.settings.show_description and section.settings.type_preset == 'custom' }}"
@@ -312,15 +434,42 @@
       "id": "font_size",
       "label": "t:settings.size",
       "options": [
-        { "value": "0.75rem", "label": "12px" },
-        { "value": "0.875rem", "label": "14px" },
-        { "value": "1rem", "label": "16px" },
-        { "value": "1.125rem", "label": "18px" },
-        { "value": "1.25rem", "label": "20px" },
-        { "value": "1.5rem", "label": "24px" },
-        { "value": "2rem", "label": "32px" },
-        { "value": "2.5rem", "label": "40px" },
-        { "value": "3rem", "label": "48px" }
+        {
+          "value": "0.75rem",
+          "label": "12px"
+        },
+        {
+          "value": "0.875rem",
+          "label": "14px"
+        },
+        {
+          "value": "1rem",
+          "label": "16px"
+        },
+        {
+          "value": "1.125rem",
+          "label": "18px"
+        },
+        {
+          "value": "1.25rem",
+          "label": "20px"
+        },
+        {
+          "value": "1.5rem",
+          "label": "24px"
+        },
+        {
+          "value": "2rem",
+          "label": "32px"
+        },
+        {
+          "value": "2.5rem",
+          "label": "40px"
+        },
+        {
+          "value": "3rem",
+          "label": "48px"
+        }
       ],
       "default": "1rem",
       "visible_if": "{{ section.settings.show_description and section.settings.type_preset == 'custom' }}"
@@ -330,9 +479,18 @@
       "id": "line_height",
       "label": "t:settings.line_height",
       "options": [
-        { "value": "tight", "label": "t:options.tight" },
-        { "value": "normal", "label": "t:options.normal" },
-        { "value": "loose", "label": "t:options.loose" }
+        {
+          "value": "tight",
+          "label": "t:options.tight"
+        },
+        {
+          "value": "normal",
+          "label": "t:options.normal"
+        },
+        {
+          "value": "loose",
+          "label": "t:options.loose"
+        }
       ],
       "default": "normal",
       "visible_if": "{{ section.settings.show_description and section.settings.type_preset == 'custom' }}"
@@ -342,9 +500,18 @@
       "id": "letter_spacing",
       "label": "t:settings.letter_spacing",
       "options": [
-        { "value": "tight", "label": "t:options.tight" },
-        { "value": "normal", "label": "t:options.normal" },
-        { "value": "loose", "label": "t:options.loose" }
+        {
+          "value": "tight",
+          "label": "t:options.tight"
+        },
+        {
+          "value": "normal",
+          "label": "t:options.normal"
+        },
+        {
+          "value": "loose",
+          "label": "t:options.loose"
+        }
       ],
       "default": "normal",
       "visible_if": "{{ section.settings.show_description and section.settings.type_preset == 'custom' }}"
@@ -354,8 +521,14 @@
       "id": "case",
       "label": "t:settings.case",
       "options": [
-        { "value": "none", "label": "t:options.default" },
-        { "value": "uppercase", "label": "t:options.uppercase" }
+        {
+          "value": "none",
+          "label": "t:options.default"
+        },
+        {
+          "value": "uppercase",
+          "label": "t:options.uppercase"
+        }
       ],
       "default": "none",
       "visible_if": "{{ section.settings.show_description and section.settings.type_preset == 'custom' }}"
@@ -365,29 +538,835 @@
       "id": "wrap",
       "label": "t:settings.wrap",
       "options": [
-        { "value": "pretty", "label": "t:options.pretty" },
-        { "value": "balance", "label": "t:options.balance" },
-        { "value": "nowrap", "label": "t:options.none" }
+        {
+          "value": "pretty",
+          "label": "t:options.pretty"
+        },
+        {
+          "value": "balance",
+          "label": "t:options.balance"
+        },
+        {
+          "value": "nowrap",
+          "label": "t:options.none"
+        }
       ],
       "default": "pretty",
       "visible_if": "{{ section.settings.show_description and section.settings.type_preset == 'custom' }}"
     },
-    { "type": "color", "id": "description_color", "label": "t:settings.banner_description_color", "placeholder": "t:settings.default", "visible_if": "{{ section.settings.show_description }}" }
+    {
+      "type": "color",
+      "id": "description_color",
+      "label": "t:settings.banner_description_color",
+      "placeholder": "t:settings.default",
+      "visible_if": "{{ section.settings.show_description }}",
+      "default": "#536a80"
+    },
+    {
+      "type": "select",
+      "id": "banner_width",
+      "label": "Width",
+      "default": "page",
+      "options": [
+        {
+          "value": "page",
+          "label": "Page"
+        },
+        {
+          "value": "full",
+          "label": "Full"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "banner_radius",
+      "label": "Corner radius",
+      "default": 24,
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mobile_image_height",
+      "label": "Mobile image height",
+      "default": 140,
+      "min": 80,
+      "max": 360,
+      "step": 5,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "image_share",
+      "label": "Desktop image width",
+      "default": 33,
+      "min": 25,
+      "max": 55,
+      "step": 1,
+      "unit": "%"
+    },
+    {
+      "type": "color",
+      "id": "pill_background",
+      "label": "Subcategory background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "pill_active_background",
+      "label": "Active subcategory background",
+      "default": "#c5dff3"
+    },
+    {
+      "type": "color",
+      "id": "pill_text",
+      "label": "Subcategory text color",
+      "default": "#153049"
+    },
+    {
+      "type": "header",
+      "content": "Title typography"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_preset",
+      "label": "Title preset",
+      "default": "h1",
+      "options": [
+        {
+          "value": "paragraph",
+          "label": "Paragraph"
+        },
+        {
+          "value": "h1",
+          "label": "Heading 1"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "info": "t:info.edit_presets_in_theme_settings"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_font",
+      "label": "t:settings.font",
+      "options": [
+        {
+          "value": "var(--font-body--family)",
+          "label": "t:options.body"
+        },
+        {
+          "value": "var(--font-subheading--family)",
+          "label": "t:options.subheading"
+        },
+        {
+          "value": "var(--font-heading--family)",
+          "label": "t:options.heading"
+        },
+        {
+          "value": "var(--font-accent--family)",
+          "label": "t:options.accent"
+        }
+      ],
+      "default": "var(--font-heading--family)",
+      "visible_if": "{{ section.settings.banner_title_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_font_size",
+      "label": "t:settings.size",
+      "options": [
+        {
+          "value": "0.75rem",
+          "label": "12px"
+        },
+        {
+          "value": "0.875rem",
+          "label": "14px"
+        },
+        {
+          "value": "1rem",
+          "label": "16px"
+        },
+        {
+          "value": "1.125rem",
+          "label": "18px"
+        },
+        {
+          "value": "1.25rem",
+          "label": "20px"
+        },
+        {
+          "value": "1.5rem",
+          "label": "24px"
+        },
+        {
+          "value": "2rem",
+          "label": "32px"
+        },
+        {
+          "value": "2.5rem",
+          "label": "40px"
+        },
+        {
+          "value": "3rem",
+          "label": "48px"
+        }
+      ],
+      "default": "3rem",
+      "visible_if": "{{ section.settings.banner_title_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_weight",
+      "label": "Weight",
+      "default": "700",
+      "options": [
+        {
+          "value": "400",
+          "label": "Regular"
+        },
+        {
+          "value": "500",
+          "label": "Medium"
+        },
+        {
+          "value": "600",
+          "label": "Semibold"
+        },
+        {
+          "value": "700",
+          "label": "Bold"
+        }
+      ],
+      "visible_if": "{{ section.settings.banner_title_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_line_height",
+      "label": "t:settings.line_height",
+      "options": [
+        {
+          "value": "tight",
+          "label": "t:options.tight"
+        },
+        {
+          "value": "normal",
+          "label": "t:options.normal"
+        },
+        {
+          "value": "loose",
+          "label": "t:options.loose"
+        }
+      ],
+      "default": "normal",
+      "visible_if": "{{ section.settings.banner_title_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_letter_spacing",
+      "label": "t:settings.letter_spacing",
+      "options": [
+        {
+          "value": "tight",
+          "label": "t:options.tight"
+        },
+        {
+          "value": "normal",
+          "label": "t:options.normal"
+        },
+        {
+          "value": "loose",
+          "label": "t:options.loose"
+        }
+      ],
+      "default": "normal",
+      "visible_if": "{{ section.settings.banner_title_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_case",
+      "label": "t:settings.case",
+      "options": [
+        {
+          "value": "none",
+          "label": "t:options.default"
+        },
+        {
+          "value": "uppercase",
+          "label": "t:options.uppercase"
+        }
+      ],
+      "default": "none",
+      "visible_if": "{{ section.settings.banner_title_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_wrap",
+      "label": "t:settings.wrap",
+      "options": [
+        {
+          "value": "pretty",
+          "label": "t:options.pretty"
+        },
+        {
+          "value": "balance",
+          "label": "t:options.balance"
+        },
+        {
+          "value": "nowrap",
+          "label": "t:options.none"
+        }
+      ],
+      "default": "pretty",
+      "visible_if": "{{ section.settings.banner_title_preset == 'custom' }}"
+    },
+    {
+      "type": "header",
+      "content": "Subcategory links typography"
+    },
+    {
+      "type": "select",
+      "id": "banner_link_preset",
+      "label": "Subcategory links preset",
+      "default": "paragraph",
+      "options": [
+        {
+          "value": "paragraph",
+          "label": "Paragraph"
+        },
+        {
+          "value": "h1",
+          "label": "Heading 1"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "info": "t:info.edit_presets_in_theme_settings"
+    },
+    {
+      "type": "select",
+      "id": "banner_link_font",
+      "label": "t:settings.font",
+      "options": [
+        {
+          "value": "var(--font-body--family)",
+          "label": "t:options.body"
+        },
+        {
+          "value": "var(--font-subheading--family)",
+          "label": "t:options.subheading"
+        },
+        {
+          "value": "var(--font-heading--family)",
+          "label": "t:options.heading"
+        },
+        {
+          "value": "var(--font-accent--family)",
+          "label": "t:options.accent"
+        }
+      ],
+      "default": "var(--font-body--family)",
+      "visible_if": "{{ section.settings.banner_link_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_link_font_size",
+      "label": "t:settings.size",
+      "options": [
+        {
+          "value": "0.75rem",
+          "label": "12px"
+        },
+        {
+          "value": "0.875rem",
+          "label": "14px"
+        },
+        {
+          "value": "1rem",
+          "label": "16px"
+        },
+        {
+          "value": "1.125rem",
+          "label": "18px"
+        },
+        {
+          "value": "1.25rem",
+          "label": "20px"
+        },
+        {
+          "value": "1.5rem",
+          "label": "24px"
+        },
+        {
+          "value": "2rem",
+          "label": "32px"
+        },
+        {
+          "value": "2.5rem",
+          "label": "40px"
+        },
+        {
+          "value": "3rem",
+          "label": "48px"
+        }
+      ],
+      "default": "1rem",
+      "visible_if": "{{ section.settings.banner_link_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_link_weight",
+      "label": "Weight",
+      "default": "600",
+      "options": [
+        {
+          "value": "400",
+          "label": "Regular"
+        },
+        {
+          "value": "500",
+          "label": "Medium"
+        },
+        {
+          "value": "600",
+          "label": "Semibold"
+        },
+        {
+          "value": "700",
+          "label": "Bold"
+        }
+      ],
+      "visible_if": "{{ section.settings.banner_link_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_link_line_height",
+      "label": "t:settings.line_height",
+      "options": [
+        {
+          "value": "tight",
+          "label": "t:options.tight"
+        },
+        {
+          "value": "normal",
+          "label": "t:options.normal"
+        },
+        {
+          "value": "loose",
+          "label": "t:options.loose"
+        }
+      ],
+      "default": "normal",
+      "visible_if": "{{ section.settings.banner_link_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_link_letter_spacing",
+      "label": "t:settings.letter_spacing",
+      "options": [
+        {
+          "value": "tight",
+          "label": "t:options.tight"
+        },
+        {
+          "value": "normal",
+          "label": "t:options.normal"
+        },
+        {
+          "value": "loose",
+          "label": "t:options.loose"
+        }
+      ],
+      "default": "normal",
+      "visible_if": "{{ section.settings.banner_link_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_link_case",
+      "label": "t:settings.case",
+      "options": [
+        {
+          "value": "none",
+          "label": "t:options.default"
+        },
+        {
+          "value": "uppercase",
+          "label": "t:options.uppercase"
+        }
+      ],
+      "default": "none",
+      "visible_if": "{{ section.settings.banner_link_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "banner_link_wrap",
+      "label": "t:settings.wrap",
+      "options": [
+        {
+          "value": "pretty",
+          "label": "t:options.pretty"
+        },
+        {
+          "value": "balance",
+          "label": "t:options.balance"
+        },
+        {
+          "value": "nowrap",
+          "label": "t:options.none"
+        }
+      ],
+      "default": "pretty",
+      "visible_if": "{{ section.settings.banner_link_preset == 'custom' }}"
+    }
   ],
   "blocks": [
     {
       "type": "banner",
       "name": "t:names.banner_collection",
       "settings": [
-        { "type": "collection", "id": "collection", "label": "t:settings.collection", "info": "t:info.banner_collection" },
-        { "type": "image_picker", "id": "background_image", "label": "t:settings.banner_image" },
-        { "type": "richtext", "id": "description", "label": "t:settings.banner_description_text", "info": "t:info.banner_description_text" },
-        { "type": "color", "id": "background_color", "label": "t:settings.background_color", "placeholder": "t:settings.default" },
-        { "type": "color", "id": "text_color", "label": "t:settings.text_color", "placeholder": "t:settings.default" }
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "t:settings.collection",
+          "info": "t:info.banner_collection"
+        },
+        {
+          "type": "image_picker",
+          "id": "background_image",
+          "label": "t:settings.banner_image"
+        },
+        {
+          "type": "richtext",
+          "id": "description",
+          "label": "t:settings.banner_description_text",
+          "info": "t:info.banner_description_text"
+        },
+        {
+          "type": "color",
+          "id": "background_color",
+          "label": "t:settings.background_color",
+          "placeholder": "t:settings.default"
+        },
+        {
+          "type": "color",
+          "id": "text_color",
+          "label": "t:settings.text_color",
+          "placeholder": "t:settings.default"
+        }
+      ]
+    },
+    {
+      "type": "breadcrumbs",
+      "name": "Breadcrumbs",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "separator",
+          "label": "Separator",
+          "default": "/"
+        },
+        {
+          "type": "select",
+          "id": "alignment",
+          "label": "Alignment",
+          "default": "start",
+          "options": [
+            {
+              "value": "start",
+              "label": "Left"
+            },
+            {
+              "value": "center",
+              "label": "Center"
+            },
+            {
+              "value": "end",
+              "label": "Right"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "bottom_spacing",
+          "label": "Space below",
+          "min": 0,
+          "max": 48,
+          "step": 2,
+          "unit": "px",
+          "default": 12
+        },
+        {
+          "type": "header",
+          "content": "Typography"
+        },
+        {
+          "type": "select",
+          "id": "type_preset",
+          "label": "Preset",
+          "default": "custom",
+          "options": [
+            {
+              "value": "paragraph",
+              "label": "Paragraph"
+            },
+            {
+              "value": "h1",
+              "label": "Heading 1"
+            },
+            {
+              "value": "h2",
+              "label": "Heading 2"
+            },
+            {
+              "value": "h3",
+              "label": "Heading 3"
+            },
+            {
+              "value": "h4",
+              "label": "Heading 4"
+            },
+            {
+              "value": "h5",
+              "label": "Heading 5"
+            },
+            {
+              "value": "h6",
+              "label": "Heading 6"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "font",
+          "label": "Font",
+          "default": "body",
+          "visible_if": "{{ block.settings.type_preset == 'custom' }}",
+          "options": [
+            {
+              "value": "body",
+              "label": "Body"
+            },
+            {
+              "value": "subheading",
+              "label": "Subheading"
+            },
+            {
+              "value": "heading",
+              "label": "Heading"
+            },
+            {
+              "value": "accent",
+              "label": "Accent"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "desktop_size",
+          "label": "Desktop size",
+          "min": 10,
+          "max": 36,
+          "step": 1,
+          "unit": "px",
+          "default": 14,
+          "visible_if": "{{ block.settings.type_preset == 'custom' }}"
+        },
+        {
+          "type": "range",
+          "id": "mobile_size",
+          "label": "Mobile size",
+          "min": 10,
+          "max": 30,
+          "step": 1,
+          "unit": "px",
+          "default": 12,
+          "visible_if": "{{ block.settings.type_preset == 'custom' }}"
+        },
+        {
+          "type": "select",
+          "id": "weight",
+          "label": "Weight",
+          "default": "400",
+          "visible_if": "{{ block.settings.type_preset == 'custom' }}",
+          "options": [
+            {
+              "value": "400",
+              "label": "Regular"
+            },
+            {
+              "value": "500",
+              "label": "Medium"
+            },
+            {
+              "value": "600",
+              "label": "Semibold"
+            },
+            {
+              "value": "700",
+              "label": "Bold"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "font_style",
+          "label": "Font style",
+          "default": "normal",
+          "visible_if": "{{ block.settings.type_preset == 'custom' }}",
+          "options": [
+            {
+              "value": "normal",
+              "label": "Normal"
+            },
+            {
+              "value": "italic",
+              "label": "Italic"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "line_height",
+          "label": "Line height",
+          "default": "1.4",
+          "visible_if": "{{ block.settings.type_preset == 'custom' }}",
+          "options": [
+            {
+              "value": "1.2",
+              "label": "Tight"
+            },
+            {
+              "value": "1.4",
+              "label": "Normal"
+            },
+            {
+              "value": "1.65",
+              "label": "Loose"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "letter_spacing",
+          "label": "Letter spacing",
+          "default": "normal",
+          "visible_if": "{{ block.settings.type_preset == 'custom' }}",
+          "options": [
+            {
+              "value": "-0.025em",
+              "label": "Tight"
+            },
+            {
+              "value": "normal",
+              "label": "Normal"
+            },
+            {
+              "value": "0.05em",
+              "label": "Wide"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "text_case",
+          "label": "Case",
+          "default": "none",
+          "visible_if": "{{ block.settings.type_preset == 'custom' }}",
+          "options": [
+            {
+              "value": "none",
+              "label": "Default"
+            },
+            {
+              "value": "uppercase",
+              "label": "Uppercase"
+            }
+          ]
+        },
+        {
+          "type": "color",
+          "id": "link_color",
+          "label": "Text and link color",
+          "default": "#536a80"
+        },
+        {
+          "type": "color",
+          "id": "hover_color",
+          "label": "Link hover color",
+          "default": "#2461a1"
+        },
+        {
+          "type": "color",
+          "id": "current_color",
+          "label": "Current collection color",
+          "default": "#153049"
+        }
       ]
     }
   ],
   "max_blocks": 50,
-  "presets": [{ "name": "t:names.collection_banner" }]
+  "presets": [
+    {
+      "name": "t:names.collection_banner",
+      "blocks": [
+        {
+          "type": "breadcrumbs"
+        }
+      ]
+    }
+  ]
 }
 {% endschema %}

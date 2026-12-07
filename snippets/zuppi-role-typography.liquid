@@ -1,0 +1,56 @@
+{%- doc -%}
+  Typography custom properties for named interface text roles.
+  @param {object} controls - Section or block settings
+  @param {string} roles - Comma-separated roles in the format role:preset
+  @param {boolean} [full] - Apply the text preset and custom character styles
+{%- enddoc -%}
+{% assign entries = roles | split: ',' %}
+{% for entry in entries %}
+  {% liquid
+    assign parts = entry | split: ':'
+    assign role = parts.first
+    assign preset_key = role | append: '_preset'
+    assign preset = controls[preset_key] | default: parts.last
+    assign size_key = role | append: '_size'
+    assign size = controls[size_key] | default: 16
+  %}
+  {% if full %}
+    {% if preset == 'custom' %}
+      {% liquid
+        assign font_key = role | append: '_font'
+        assign font_size_key = role | append: '_font_size'
+        assign weight_key = role | append: '_weight'
+        assign line_height_key = role | append: '_line_height'
+        assign spacing_key = role | append: '_letter_spacing'
+        assign case_key = role | append: '_case'
+        assign wrap_key = role | append: '_wrap'
+        assign text_type = 'heading'
+        if parts.last == 'paragraph'
+          assign text_type = 'body'
+        endif
+      %}
+      --zuppi-{{ role }}-font: {{ controls[font_key] }};
+      --zuppi-{{ role }}-size: {{ controls[font_size_key] }};
+      --zuppi-{{ role }}-weight: {{ controls[weight_key] }};
+      --zuppi-{{ role }}-line-height: var(--line-height--{{ text_type }}-{{ controls[line_height_key] }});
+      --zuppi-{{ role }}-letter-spacing: var(--letter-spacing--{{ text_type }}-{{ controls[spacing_key] }});
+      --zuppi-{{ role }}-case: {{ controls[case_key] }};
+      --zuppi-{{ role }}-wrap: {{ controls[wrap_key] }};
+    {% else %}
+      --zuppi-{{ role }}-font: var(--font-{{ preset }}--family);
+      --zuppi-{{ role }}-size: var(--font-{{ preset }}--size);
+      --zuppi-{{ role }}-weight: var(--font-{{ preset }}--weight);
+      --zuppi-{{ role }}-line-height: var(--font-{{ preset }}--line-height);
+      --zuppi-{{ role }}-letter-spacing: var(--font-{{ preset }}--letter-spacing);
+      --zuppi-{{ role }}-case: var(--font-{{ preset }}--case);
+    {% endif %}
+  {% elsif preset == 'custom' %}
+    --zuppi-{{ role }}-font: var(--font-body--family);
+    --zuppi-{{ role }}-size: clamp({{ size | times: 0.84 }}px, {{ size | times: 0.76 }}px + {{ size | times: 0.022 }}vw, {{ size }}px);
+    --zuppi-{{ role }}-weight: var(--font-{{ parts.last }}--weight);
+  {% else %}
+    --zuppi-{{ role }}-font: var(--font-{{ preset }}--family);
+    --zuppi-{{ role }}-size: var(--font-{{ preset }}--size);
+    --zuppi-{{ role }}-weight: var(--font-{{ preset }}--weight);
+  {% endif %}
+{% endfor %}

@@ -5,6 +5,7 @@
   @param {object} slides - An array of HTML for the slides to display in the carousel
   @param {number} slide_count - The number of slides to display in the carousel
   @param {object} settings - The block or sections settings from the parent block/section.
+  @param {number} [autoplay_speed] - Seconds between automatic carousel advances
   @param {string} [slide_width_max] - The maximum width of the slides in the carousel.
 
   @example
@@ -20,6 +21,11 @@
   else
     assign slideshow_gutters = null
     assign gutter_style = '--gutter-slide-width: 0px;'
+  endif
+
+  assign autoplay = false
+  if autoplay_speed != blank and slide_count > 1
+    assign autoplay = true
   endif
 
   assign show_arrows = false
@@ -47,7 +53,9 @@
     icon_style: settings.icons_style,
     icon_shape: settings.icons_shape,
     auto_hide_controls: false,
-    infinite: false,
+    autoplay: autoplay,
+    autoplay_speed: autoplay_speed,
+    infinite: autoplay,
     initial_slide: 0,
     slide_count: slide_count,
     slideshow_gutters: slideshow_gutters

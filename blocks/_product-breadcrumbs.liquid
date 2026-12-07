@@ -1,0 +1,111 @@
+{% liquid
+  assign item = closest.product | default: product
+  assign category_names = 'dogs,cats,birds,fish,small-pets,reptiles' | split: ','
+  assign menu = block.settings.menu | default: linklists['main-menu']
+  assign override = item.metafields.custom.breadcrumb_subcategory.value
+  assign override_path = override | split: '/collections/' | last | url_decode | downcase
+  assign tag_keys = '|'
+  for tag in item.tags
+    assign key = tag | handleize
+    assign tag_keys = tag_keys | append: key | append: '|'
+  endfor
+
+  assign category_count = 0
+  assign subcategory_count = 0
+  for category in menu.links
+    assign category_key = category.title | handleize
+    unless category_names contains category_key
+      continue
+    endunless
+    assign category_tag = category_key | prepend: '|' | append: '|'
+    assign category_matches = false
+    if tag_keys contains category_tag
+      assign category_matches = true
+      assign category_count = category_count | plus: 1
+      assign fallback_category = category
+    endif
+
+    for subcategory in category.links
+      assign sub_path = subcategory.url | split: '/collections/' | last | url_decode | downcase
+      if override_path != blank and override_path == sub_path
+        assign override_category = category
+        assign override_subcategory = subcategory
+        break
+      endif
+      unless category_matches
+        continue
+      endunless
+
+      assign title_tag = subcategory.title | handleize | prepend: '|' | append: '|'
+      assign route_tag = sub_path | split: '/' | last | handleize | prepend: '|' | append: '|'
+      assign combined_tag = subcategory.title | prepend: ' ' | prepend: category.title | handleize | prepend: '|' | append: '|'
+      if tag_keys contains title_tag or tag_keys contains route_tag or tag_keys contains combined_tag
+        assign subcategory_count = subcategory_count | plus: 1
+        assign matched_category = category
+        assign matched_subcategory = subcategory
+      endif
+    endfor
+  endfor
+
+  if override_subcategory != blank
+    assign parent_link = override_category
+    assign child_link = override_subcategory
+  elsif subcategory_count == 1
+    assign parent_link = matched_category
+    assign child_link = matched_subcategory
+  elsif category_count == 1
+    assign parent_link = fallback_category
+  endif
+%}
+{% render 'zuppi-breadcrumbs', item: item, block: block, parent_link: parent_link, child_link: child_link %}
+
+{% schema %}
+{
+  "name": "Breadcrumbs",
+  "tag": null,
+  "settings": [
+    {
+      "type": "select",
+      "id": "width",
+      "label": "Width",
+      "default": "page",
+      "options": [{ "value": "page", "label": "Page" }, { "value": "full", "label": "Full" }]
+    },
+    { "type": "link_list", "id": "menu", "label": "Navigation menu", "default": "main-menu" },
+    { "type": "text", "id": "separator", "label": "Separator", "default": "/" },
+    { "type": "select", "id": "alignment", "label": "Alignment", "default": "start", "options": [
+      { "value": "start", "label": "Left" }, { "value": "center", "label": "Center" }, { "value": "end", "label": "Right" }
+    ] },
+    { "type": "range", "id": "bottom_spacing", "label": "Space below", "min": 0, "max": 48, "step": 2, "unit": "px", "default": 12 },
+    { "type": "header", "content": "Typography" },
+    { "type": "select", "id": "type_preset", "label": "Preset", "default": "custom", "options": [
+      { "value": "paragraph", "label": "Paragraph" }, { "value": "h1", "label": "Heading 1" }, { "value": "h2", "label": "Heading 2" },
+      { "value": "h3", "label": "Heading 3" }, { "value": "h4", "label": "Heading 4" }, { "value": "h5", "label": "Heading 5" },
+      { "value": "h6", "label": "Heading 6" }, { "value": "custom", "label": "Custom" }
+    ] },
+    { "type": "select", "id": "font", "label": "Font", "default": "body", "visible_if": "{{ block.settings.type_preset == 'custom' }}", "options": [
+      { "value": "body", "label": "Body" }, { "value": "subheading", "label": "Subheading" }, { "value": "heading", "label": "Heading" }, { "value": "accent", "label": "Accent" }
+    ] },
+    { "type": "range", "id": "desktop_size", "label": "Desktop size", "min": 10, "max": 36, "step": 1, "unit": "px", "default": 14, "visible_if": "{{ block.settings.type_preset == 'custom' }}" },
+    { "type": "range", "id": "mobile_size", "label": "Mobile size", "min": 10, "max": 30, "step": 1, "unit": "px", "default": 12, "visible_if": "{{ block.settings.type_preset == 'custom' }}" },
+    { "type": "select", "id": "weight", "label": "Weight", "default": "400", "visible_if": "{{ block.settings.type_preset == 'custom' }}", "options": [
+      { "value": "400", "label": "Regular" }, { "value": "500", "label": "Medium" }, { "value": "600", "label": "Semibold" }, { "value": "700", "label": "Bold" }
+    ] },
+    { "type": "select", "id": "font_style", "label": "Font style", "default": "normal", "visible_if": "{{ block.settings.type_preset == 'custom' }}", "options": [
+      { "value": "normal", "label": "Normal" }, { "value": "italic", "label": "Italic" }
+    ] },
+    { "type": "select", "id": "line_height", "label": "Line height", "default": "1.4", "visible_if": "{{ block.settings.type_preset == 'custom' }}", "options": [
+      { "value": "1.2", "label": "Tight" }, { "value": "1.4", "label": "Normal" }, { "value": "1.65", "label": "Loose" }
+    ] },
+    { "type": "select", "id": "letter_spacing", "label": "Letter spacing", "default": "normal", "visible_if": "{{ block.settings.type_preset == 'custom' }}", "options": [
+      { "value": "-0.025em", "label": "Tight" }, { "value": "normal", "label": "Normal" }, { "value": "0.05em", "label": "Wide" }
+    ] },
+    { "type": "select", "id": "text_case", "label": "Case", "default": "none", "visible_if": "{{ block.settings.type_preset == 'custom' }}", "options": [
+      { "value": "none", "label": "Default" }, { "value": "uppercase", "label": "Uppercase" }
+    ] },
+    { "type": "color", "id": "link_color", "label": "Text and link color", "default": "#536a80" },
+    { "type": "color", "id": "hover_color", "label": "Link hover color", "default": "#2461a1" },
+    { "type": "color", "id": "current_color", "label": "Current product color", "default": "#153049" }
+  ]
+}
+{% endschema %}

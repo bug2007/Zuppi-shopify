@@ -7,6 +7,7 @@
   @param {product} product - Product object
   @param {string} section_id - Unique section ID
   @param {object} settings - Section settings object
+  @param {string} [breadcrumbs] - Breadcrumb block HTML
   @param {string} media_gallery - Captured HTML for the product media gallery block
   @param {string} product_details - Captured HTML for the product details block
   @param {string} additional_blocks - Captured HTML for additional section blocks
@@ -94,6 +95,7 @@
     {% assign product_href = '#ProductInformation-' | append: section_id %}
     {% render 'skip-to-content-link', href: product_href, text: 'accessibility.skip_to_product_info' %}
   {% endif %}
+  {{ breadcrumbs }}
   <product-component
     class="{{ product_grid_class }}"
     data-product-grid-content
@@ -101,6 +103,7 @@
       view-event-payload="{{ product | standard_event_data: 'view' | escape }}"
     {% endunless %}
   >
+    {% render 'zuppi-quick-view-information', item: product %}
     {% assign render_order_array = render_order | split: ',' %}
     {% capture media %}
       <div

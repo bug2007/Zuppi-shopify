@@ -1,6 +1,10 @@
 
+{% assign gallery_presentation = block.settings.media_presentation %}
+{% if section.id == 'section-rendering-quick-add' %}
+  {% assign gallery_presentation = 'carousel' %}
+{% endif %}
 {% render 'product-media-gallery-content',
-  media_presentation: block.settings.media_presentation,
+  media_presentation: gallery_presentation,
   block_settings: block.settings,
   block_id: block.id,
   block_shopify_attributes: block.shopify_attributes,

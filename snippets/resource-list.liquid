@@ -8,6 +8,7 @@
   @param {object} list_items_array - Array of list item HTML strings for complex layouts
   @param {object} settings - Section settings object containing layout configuration
   @param {string} [carousel_ref] - Base reference name for carousel components (default: 'resourceListCarousel')
+  @param {number} [autoplay_speed] - Seconds between automatic carousel advances
   @param {number} slide_count - Number of slides for carousel layouts
   @param {string} content_type - Type of content: 'products' | 'collections' | 'articles'
   @param {string} [test_id] - Data test ID for the main resource list
@@ -126,6 +127,7 @@
         slides: list_items_array,
         slide_count: slide_count,
         settings: settings,
+        autoplay_speed: autoplay_speed,
         slide_width_max: slide_width_max
       %}
 
@@ -172,6 +174,7 @@
       slides: list_items_array,
       slide_count: slide_count,
       settings: settings,
+      autoplay_speed: autoplay_speed,
       slide_width_max: slide_width_max
     %}
   </div>
