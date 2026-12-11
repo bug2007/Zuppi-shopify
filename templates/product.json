@@ -12,30 +12,6 @@
     "main": {
       "type": "product-information",
       "blocks": {
-        "breadcrumbs": {
-          "type": "_product-breadcrumbs",
-          "static": true,
-          "settings": {
-            "width": "page",
-            "menu": "main-menu",
-            "separator": "/",
-            "alignment": "start",
-            "bottom_spacing": 16,
-            "type_preset": "h6",
-            "font": "body",
-            "desktop_size": 14,
-            "mobile_size": 12,
-            "weight": "400",
-            "font_style": "normal",
-            "line_height": "1.4",
-            "letter_spacing": "normal",
-            "text_case": "none",
-            "link_color": "#536a80",
-            "hover_color": "#2461a1",
-            "current_color": "#153049"
-          },
-          "blocks": {}
-        },
         "disclosures_g9mWze": {
           "type": "disclosures",
           "name": "t:names.disclosures",
@@ -118,7 +94,7 @@
                     "background_color": "#00000026",
                     "corner_radius": 0,
                     "padding-block-start": 0,
-                    "padding-block-end": 0,
+                    "padding-block-end": 25,
                     "padding-inline-start": 0,
                     "padding-inline-end": 0,
                     "custom_css": ""
@@ -200,6 +176,30 @@
             "specifications",
             "reviews"
           ]
+        },
+        "breadcrumbs": {
+          "type": "_product-breadcrumbs",
+          "static": true,
+          "settings": {
+            "width": "page",
+            "menu": "main-menu",
+            "separator": "/",
+            "alignment": "start",
+            "bottom_spacing": 20,
+            "type_preset": "h6",
+            "font": "body",
+            "desktop_size": 14,
+            "mobile_size": 12,
+            "weight": "400",
+            "font_style": "normal",
+            "line_height": "1.4",
+            "letter_spacing": "normal",
+            "text_case": "none",
+            "link_color": "#536a80",
+            "hover_color": "#2461a1",
+            "current_color": "#153049"
+          },
+          "blocks": {}
         },
         "media-gallery": {
           "type": "_product-media-gallery",
@@ -796,6 +796,7 @@
         "product_tabs"
       ],
       "settings": {
+        "show_breadcrumbs": true,
         "content_width": "content-center-aligned",
         "desktop_media_position": "left",
         "equal_columns": true,
@@ -803,9 +804,8 @@
         "gap": 0,
         "enable_sticky_add_to_cart": true,
         "background_color": "{{ settings.color_palette.background }}",
-        "padding-block-start": 0,
-        "padding-block-end": 0,
-        "show_breadcrumbs": true
+        "padding-block-start": 30,
+        "padding-block-end": 0
       }
     },
     "product_recommendations_qggXJq": {

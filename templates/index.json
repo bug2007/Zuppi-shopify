@@ -3662,7 +3662,7 @@
             "border": "solid",
             "border_width": 1,
             "border_opacity": 100,
-            "border_color": "",
+            "border_color": "{{ settings.color_palette.color2 }}",
             "border_radius": 16,
             "padding-block-start": 24,
             "padding-block-end": 24,
@@ -3917,9 +3917,10 @@
         "min_rating": 1,
         "max_reviews": 24,
         "review_order": "newest",
-        "verified_only": false,
         "layout_type": "carousel",
         "carousel_on_mobile": false,
+        "autoplay_carousel": false,
+        "autoplay_carousel_speed": 5,
         "columns": 3,
         "mobile_columns": "2",
         "mobile_card_size": "60cqw",
@@ -3938,13 +3939,41 @@
     "zuppi_brands": {
       "type": "zuppi-brand-strip",
       "blocks": {
+        "text_bAFtCR": {
+          "type": "text",
+          "name": "t:names.heading",
+          "settings": {
+            "text": "<h2><strong>Shop by brand</strong></h2>",
+            "width": "100%",
+            "max_width": "none",
+            "alignment": "center",
+            "type_preset": "h2",
+            "font": "var(--font-body--family)",
+            "font_size": "1rem",
+            "line_height": "normal",
+            "letter_spacing": "normal",
+            "case": "none",
+            "wrap": "pretty",
+            "text_color": "",
+            "background": false,
+            "background_color": "#00000026",
+            "corner_radius": 0,
+            "padding-block-start": 0,
+            "padding-block-end": 0,
+            "padding-inline-start": 0,
+            "padding-inline-end": 0,
+            "custom_css": ""
+          },
+          "blocks": {}
+        },
         "brand_1": {
           "type": "brand",
           "settings": {
             "title": "Meadow Bowl",
             "link": "shopify://products/zuppi-meadow-bowl-chicken-oat",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_2": {
           "type": "brand",
@@ -3952,7 +3981,8 @@
             "title": "Tide Whisker",
             "link": "shopify://products/zuppi-tide-whisker-tuna",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_3": {
           "type": "brand",
@@ -3960,7 +3990,8 @@
             "title": "Harbor Bowl",
             "link": "shopify://products/zuppi-harbor-bowl-salmon-sweet-potato",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_4": {
           "type": "brand",
@@ -3968,7 +3999,8 @@
             "title": "Velvet Whisker",
             "link": "shopify://products/zuppi-velvet-whisker-duck",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_5": {
           "type": "brand",
@@ -3976,7 +4008,8 @@
             "title": "Orchard Bowl",
             "link": "shopify://products/zuppi-orchard-bowl-turkey-apple",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_6": {
           "type": "brand",
@@ -3984,7 +4017,8 @@
             "title": "Willow Whisker",
             "link": "shopify://products/zuppi-willow-whisker-chicken",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_7": {
           "type": "brand",
@@ -3992,7 +4026,8 @@
             "title": "Hearth Bowl",
             "link": "shopify://products/zuppi-hearth-bowl-beef-stew",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_8": {
           "type": "brand",
@@ -4000,7 +4035,8 @@
             "title": "Pine Whisker",
             "link": "shopify://products/zuppi-pine-whisker-turkey",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_9": {
           "type": "brand",
@@ -4008,7 +4044,8 @@
             "title": "Garden Bowl",
             "link": "shopify://products/zuppi-garden-bowl-lamb-rice",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         },
         "brand_10": {
           "type": "brand",
@@ -4016,10 +4053,12 @@
             "title": "Dawn Whisker",
             "link": "shopify://products/zuppi-dawn-whisker-salmon",
             "tile_color": ""
-          }
+          },
+          "blocks": {}
         }
       },
       "block_order": [
+        "text_bAFtCR",
         "brand_1",
         "brand_2",
         "brand_3",
@@ -4045,27 +4084,22 @@
         "tile_radius": 8,
         "tile_border_width": 1,
         "logo_height": 56,
-        "tile_font": "heading",
-        "tile_font_size": 27,
-        "tile_font_weight": "500",
+        "logo_height_mobile": 44,
+        "logo_brands": "Blue Rill\nBramblefield\nBright Perch\nBurrowcraft\nCedar Trail\nCoral Atlas\nDaybreak Studio\nDunestone\nGarden Ramble\nHarborbound\nHearthmark\nLittle Lagoon\nMeadowline\nOrchard Lane\nPebble Drift\nPinefold\nSilver Shoal\nStillwater Grove\nVelvet Nook\nWillow Arc",
         "background_color": "{{ settings.color_palette.background }}",
-        "tile_text_color": "{{ settings.color_palette.color1 }}",
-        "tile_color_1": "{{ settings.color_palette.color3 }}",
-        "alternate_tile_colors": true,
-        "tile_color_2": "{{ settings.color_palette.color2 }}",
-        "tile_color_3": "{{ settings.color_palette.background }}",
+        "tile_color_1": "",
+        "alternate_tile_colors": false,
+        "tile_color_2": "",
+        "tile_color_3": "",
         "tile_border_color": "{{ settings.color_palette.color2 }}",
         "tile_hover_border_color": "{{ settings.color_palette.color1 }}",
         "auto_scroll": true,
         "loop_duration": 34,
         "scroll_direction": "left",
         "pause_on_hover": true,
-        "section_width": "full-width",
+        "section_width": "page-width",
         "padding-block-start": 90,
-        "padding-block-end": 48,
-        "padding-inline-desktop": 44,
-        "padding-inline-tablet": 24,
-        "padding-inline-mobile": 10
+        "padding-block-end": 48
       }
     }
   },
