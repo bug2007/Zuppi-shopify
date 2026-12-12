@@ -515,54 +515,37 @@
                           {%- endfor -%}
                         </ul>
                         {% liquid
+                          assign featured_products_collection = nil
                           if eager_loading
-                            if block_settings.menu_style == 'featured_collections'
-                              assign featured_collections = link.links | where: 'type', 'collection_link'
-                            endif
 
                             if block_settings.menu_style == 'featured_products'
                               assign collection_linklist = link.links | where: 'type', 'collection_link' | first
                               assign featured_products_collection = collection_linklist.object
                             endif
                           else
-                            assign featured_collections = null | sort
                             assign featured_products_collection = null | sort
                           endif
                         -%}
 
-                        {% if featured_collections.size > 0 or featured_products_collection.products_count > 0 %}
+                        {% if featured_products_collection.products_count > 0 %}
                           <div
                             class="menu-drawer__featured-content menu-drawer__featured-content--childlist"
                             style="--menu-drawer-animation-index: {{ linklist.links.size | plus: 1 }};"
                           >
                             <ul class="menu-drawer__featured-content-list list-unstyled">
-                              {% if featured_collections.size > 0 %}
-                                {%- for collection in featured_collections limit: max_featured_items -%}
-                                  <li class="menu-drawer__featured-content-list-item menu-drawer__featured-content-list-item--collection">
-                                    {% render 'resource-card',
-                                      resource: collection.object,
-                                      resource_type: 'collection',
-                                      style: 'overlay',
-                                      image_aspect_ratio: ratio,
-                                      image_sizes: 'auto, 400px'
-                                    %}
-                                  </li>
-                                {%- endfor -%}
-                              {% else %}
-                                {% paginate featured_products_collection.products by max_featured_items %}
-                                  {%- for product in featured_products_collection.products limit: max_featured_items -%}
-                                    <li class="menu-drawer__featured-content-list-item menu-drawer__featured-content-list-item--product">
-                                      {% render 'resource-card',
-                                        resource: product,
-                                        resource_type: 'product',
-                                        image_aspect_ratio: ratio,
-                                        image_sizes: 'auto, 400px',
-                                        product_view_context: 'dialog'
-                                      %}
-                                    </li>
-                                  {%- endfor -%}
-                                {% endpaginate %}
-                              {% endif %}
+                          {% paginate featured_products_collection.products by max_featured_items %}
+                            {%- for product in featured_products_collection.products limit: max_featured_items -%}
+                              <li class="menu-drawer__featured-content-list-item menu-drawer__featured-content-list-item--product">
+                                {% render 'resource-card',
+                                  resource: product,
+                                  resource_type: 'product',
+                                  image_aspect_ratio: ratio,
+                                  image_sizes: 'auto, 400px',
+                                  product_view_context: 'dialog'
+                                %}
+                              </li>
+                            {%- endfor -%}
+                          {% endpaginate %}
                             </ul>
                           </div>
                         {% endif %}
@@ -723,9 +706,6 @@
       </div>
 
       {% liquid
-        if block_settings.menu_style == 'featured_collections'
-          assign top_level_featured_collections = linklist.links | where: 'type', 'collection_link'
-        endif
 
         if eager_loading and block_settings.menu_style == 'featured_products'
           for link in linklist.links
@@ -740,39 +720,25 @@
           endfor
         endif
       -%}
-      {% if top_level_featured_collections.size > 0 or top_level_featured_products_collection.products_count > 0 %}
+      {% if top_level_featured_products_collection.products_count > 0 %}
         <div
           class="menu-drawer__featured-content"
           style="--menu-drawer-animation-index: {{ linklist.links.size | plus: 1 }};"
         >
           <ul class="menu-drawer__featured-content-list menu-drawer__animated-element list-unstyled">
-            {% if top_level_featured_collections.size > 0 %}
-              {%- for collection in top_level_featured_collections limit: max_featured_items -%}
-                <li class="menu-drawer__featured-content-list-item menu-drawer__featured-content-list-item--collection">
+            {% paginate top_level_featured_products_collection.products by max_featured_items %}
+              {%- for product in top_level_featured_products_collection.products limit: max_featured_items -%}
+                <li class="menu-drawer__featured-content-list-item menu-drawer__featured-content-list-item--product">
                   {% render 'resource-card',
-                    resource: collection.object,
-                    resource_type: 'collection',
-                    style: 'overlay',
+                    resource: product,
+                    resource_type: 'product',
                     image_aspect_ratio: ratio,
-                    image_sizes: 'auto, 400px'
+                    image_sizes: 'auto, 400px',
+                    product_view_context: 'dialog'
                   %}
                 </li>
               {%- endfor -%}
-            {% elsif top_level_featured_products_collection.products_count > 0 %}
-              {% paginate top_level_featured_products_collection.products by max_featured_items %}
-                {%- for product in top_level_featured_products_collection.products limit: max_featured_items -%}
-                  <li class="menu-drawer__featured-content-list-item menu-drawer__featured-content-list-item--product">
-                    {% render 'resource-card',
-                      resource: product,
-                      resource_type: 'product',
-                      image_aspect_ratio: ratio,
-                      image_sizes: 'auto, 400px',
-                      product_view_context: 'dialog'
-                    %}
-                  </li>
-                {%- endfor -%}
-              {% endpaginate %}
-            {% endif %}
+            {% endpaginate %}
           </ul>
         </div>
       {% endif %}
@@ -1133,8 +1099,8 @@
     text-transform: var(--menu-parent-font-case);
     color: var(--menu-parent-font-color);
 
-    &:hover {
-      color: var(--menu-parent-font-color);
+    &:is(:hover, :focus-visible, :active) {
+      color: var(--menu-parent-active-font-color);
     }
   }
 
@@ -1147,8 +1113,8 @@
     text-transform: var(--menu-child-font-case);
     color: var(--menu-child-font-color);
 
-    &:hover {
-      color: var(--menu-child-font-color);
+    &:is(:hover, :focus-visible, :active) {
+      color: var(--menu-child-active-font-color);
     }
   }
 
@@ -1221,6 +1187,10 @@
     background-color: var(--color-foreground-muted);
     opacity: 0.1;
     border-radius: var(--menu-image-border-radius);
+  }
+
+  .menu-drawer > .menu-drawer__close-button {
+    align-self: flex-end;
   }
 
   .menu-drawer__close-button {

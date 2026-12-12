@@ -21,7 +21,7 @@
     "
     style="
       {% render 'typography-style', settings: block_settings, preset: 'custom' %}
-      {% if block_settings.text_color != blank %}--color: {{ block_settings.text_color }}; --color-rgb: {{ block_settings.text_color.rgb }};{% endif %}
+      {% if block_settings.text_color != blank %}--announcement-text-color: {{ block_settings.text_color }};{% endif %}
       --width: 100%;
       --text-align: center;
       --line-height: 1;

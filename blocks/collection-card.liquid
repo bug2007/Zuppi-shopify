@@ -2,6 +2,7 @@
 
 {% assign collection = block.settings.collection %}
 
+{% if submenu_card != true or collection != blank or request.design_mode %}
 {% capture card_image %}
   {% content_for 'block',
     type: '_collection-card-image',
@@ -11,7 +12,7 @@
 {% endcapture %}
 
 {% capture children %}
-  {% content_for 'blocks' %}
+  {% content_for 'blocks', closest.collection: collection %}
 {% endcapture %}
 
 {% render 'collection-card',
@@ -21,6 +22,8 @@
   collection: collection,
   section: section
 %}
+
+{% endif %}
 
 {% schema %}
 {

@@ -1,0 +1,147 @@
+{%- doc -%}
+  Groups three editable collection cards under a destination collection in the header menu.
+{%- enddoc -%}
+
+{%- if block.settings.menu_collection != blank -%}
+  <!--zuppi-menu-group-->{{ block.settings.menu_collection.handle }}<!--zuppi-menu-cards-->
+  <div class="submenu-collection-cards mega-menu__content-list mega-menu__content-list--products" {{ block.shopify_attributes }}>
+    {% content_for 'block', type: 'collection-card', id: 'card-1', submenu_card: true %}
+    {% content_for 'block', type: 'collection-card', id: 'card-2', submenu_card: true %}
+    {% content_for 'block', type: 'collection-card', id: 'card-3', submenu_card: true %}
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .submenu-collection-cards .collection-card {
+    min-inline-size: 0;
+    height: auto;
+  }
+
+  .submenu-collection-cards .collection-card__image {
+    aspect-ratio: var(--submenu-collection-ratio, var(--ratio));
+    height: auto;
+  }
+
+  .submenu-collection-cards .collection-card:not(.collection-card--image-bg) .collection-card__inner {
+    height: auto;
+    overflow: visible;
+  }
+
+  .submenu-collection-cards .collection-card:not(.collection-card--image-bg) :is(.collection-card__image, .collection-card__content) {
+    flex: none;
+    height: auto;
+  }
+
+  .submenu-collection-cards .collection-card:not(.collection-card--image-bg) .resource-image__image {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+  }
+
+  .submenu-collection-cards .collection-card.collection-card--image-bg {
+    aspect-ratio: var(--submenu-collection-ratio, var(--ratio));
+  }
+
+  .submenu-collection-cards .collection-card__image .resource-image__image {
+    aspect-ratio: inherit;
+  }
+
+  .submenu-collection-cards:not(:has(.collection-card)) {
+    display: none;
+  }
+
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Featured collection group",
+  "tag": null,
+  "blocks": [
+    {
+      "type": "collection-card"
+    }
+  ],
+  "settings": [
+    {
+      "type": "collection",
+      "id": "menu_collection",
+      "label": "Show under",
+      "info": "Select the destination collection of a top-level menu link."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured collection group",
+      "blocks": {
+        "card-1": {
+          "type": "collection-card",
+          "static": true,
+          "settings": {
+            "placement": "below_image"
+          },
+          "blocks": {
+            "collection-card-image": {
+              "type": "_collection-card-image",
+              "static": true
+            },
+            "collection-title": {
+              "type": "collection-title",
+              "settings": {
+                "type_preset": "h4"
+              }
+            }
+          },
+          "block_order": [
+            "collection-title"
+          ]
+        },
+        "card-2": {
+          "type": "collection-card",
+          "static": true,
+          "settings": {
+            "placement": "below_image"
+          },
+          "blocks": {
+            "collection-card-image": {
+              "type": "_collection-card-image",
+              "static": true
+            },
+            "collection-title": {
+              "type": "collection-title",
+              "settings": {
+                "type_preset": "h4"
+              }
+            }
+          },
+          "block_order": [
+            "collection-title"
+          ]
+        },
+        "card-3": {
+          "type": "collection-card",
+          "static": true,
+          "settings": {
+            "placement": "below_image"
+          },
+          "blocks": {
+            "collection-card-image": {
+              "type": "_collection-card-image",
+              "static": true
+            },
+            "collection-title": {
+              "type": "collection-title",
+              "settings": {
+                "type_preset": "h4"
+              }
+            }
+          },
+          "block_order": [
+            "collection-title"
+          ]
+        }
+      }
+    }
+  ]
+}
+{% endschema %}

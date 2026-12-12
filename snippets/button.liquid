@@ -9,6 +9,7 @@
 {%- enddoc -%}
 
 {% assign block_settings = block.settings %}
+{% assign type_preset = block_settings.type_preset | default: 'rte' %}
 {% render 'button-custom-styles', block_settings: block_settings, block_id: block.id %}
 
 <a
@@ -20,11 +21,35 @@
   {% endif %}
   class="
     size-style
-    {% if block_settings.style_class == 'button' or block_settings.style_class == 'button-secondary' %}button--sweep{% elsif block_settings.style_class == 'button-unstyled' %}button--link-arrow{% endif %}
+    {% if block.type == 'button' and block_settings.compact_on_mobile and block_settings.style_class != 'button-unstyled' %}button--compact-mobile{% endif %}
+    {% if type_preset == 'custom' and block_settings.font_size_mobile != blank %}button--mobile-font-size{% endif %}
+    {% if block_settings.style_class == 'button' or block_settings.style_class == 'button-secondary' %}button--sweep{% endif %}
     {{ block_settings.style_class }}
     {{ block_settings.style_class }}--{{ block.id }}
   "
-  style="{% render 'size-style', settings: block_settings %}"
+  style="
+    {% render 'size-style', settings: block_settings %}
+    {% if type_preset == 'custom' %}
+      {% render 'typography-style', settings: block_settings, type: 'body' %}
+      font-family: var(--font-family);
+      font-style: {{ block_settings.font | replace: 'family', 'style' }};
+      font-size: var(--button-custom-font-size, var(--font-size, var(--font-paragraph--size)));
+      font-weight: var(--font-weight);
+      line-height: var(--line-height, var(--font-paragraph--line-height));
+      letter-spacing: var(--letter-spacing);
+      text-transform: var(--text-transform);
+      text-wrap: var(--text-wrap);
+      {% if block_settings.font_size_mobile != blank %}--button-mobile-font-size: {{ block_settings.font_size_mobile }};{% endif %}
+    {% elsif type_preset != 'rte' %}
+      font-family: var(--font-{{ type_preset }}--family);
+      font-style: var(--font-{{ type_preset }}--style, normal);
+      font-size: var(--font-{{ type_preset }}--size);
+      font-weight: var(--font-{{ type_preset }}--weight);
+      line-height: var(--font-{{ type_preset }}--line-height);
+      letter-spacing: var(--font-{{ type_preset }}--letter-spacing, normal);
+      text-transform: var(--font-{{ type_preset }}--case, none);
+    {% endif %}
+  "
   {%- if block_settings.open_in_new_tab -%}
     target="_blank"
     rel="noopener noreferrer"
@@ -32,12 +57,25 @@
   {{ block.shopify_attributes }}
 >
   {{ label | default: block_settings.label }}
-  {% if block_settings.style_class == 'button' or block_settings.style_class == 'button-secondary' or block_settings.style_class == 'button-unstyled' %}
+  {% if block_settings.style_class == 'button' or block_settings.style_class == 'button-secondary' %}
     <span class="button__sweep-arrow" aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span>
   {% endif %}
 </a>
 
 {% stylesheet %}
+  @media screen and (max-width: 749px) {
+    .button--compact-mobile {
+      --button-padding-block: 10px;
+      --button-padding-inline: 16px;
+      min-block-size: 44px;
+      max-inline-size: 100%;
+    }
+
+    .button--mobile-font-size {
+      --button-custom-font-size: var(--button-mobile-font-size);
+    }
+  }
+
   .button--sweep:is(.button, .button-secondary) {
     --button-sweep-base: var(--color-primary-button-background);
     --button-sweep-hover: var(--color-primary-button-hover-background);
@@ -72,13 +110,6 @@
     clip-path: inset(0);
   }
 
-  .button--link-arrow.button-unstyled {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3em;
-    overflow: visible;
-  }
-
   .button__sweep-arrow {
     display: inline-flex;
     flex: 0 0 auto;
@@ -92,7 +123,7 @@
     block-size: 100%;
   }
 
-  :is(.button--sweep, .button--link-arrow):not([aria-disabled='true']):is(:hover, :focus-visible) .button__sweep-arrow {
+  .button--sweep:not([aria-disabled='true']):is(:hover, :focus-visible) .button__sweep-arrow {
     transform: translateX(0.2em);
   }
 
@@ -102,7 +133,7 @@
     }
 
     .button__sweep-arrow,
-    :is(.button--sweep, .button--link-arrow):not([aria-disabled='true']):is(:hover, :focus-visible) .button__sweep-arrow {
+    .button--sweep:not([aria-disabled='true']):is(:hover, :focus-visible) .button__sweep-arrow {
       transform: none;
       transition: none;
     }

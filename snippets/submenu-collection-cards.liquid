@@ -1,0 +1,16 @@
+{%- doc -%}
+  Returns the first featured card group assigned to a top-level collection link.
+  @param {string} [groups] - Captured featured collection groups.
+  @param {object} link - The top-level navigation link.
+{%- enddoc -%}
+
+{%- if link.type == 'collection_link' and link.object.handle != blank and groups != blank -%}
+  {%- assign entries = groups | split: '<!--zuppi-menu-group-->' -%}
+  {%- for entry in entries -%}
+    {%- assign handle = entry | split: '<!--zuppi-menu-cards-->' | first | strip -%}
+    {%- if handle == link.object.handle -%}
+      {{- entry | remove_first: handle | remove_first: '<!--zuppi-menu-cards-->' | strip -}}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}

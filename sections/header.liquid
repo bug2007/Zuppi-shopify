@@ -134,7 +134,7 @@
     endif
   endif
   capture search
-    render 'search', style: search_style, class: search_class, display_style: section.settings.actions_display_style
+    render 'search', style: search_style, class: search_class, display_style: section.settings.actions_display_style, field_settings: section.settings
   endcapture
 
   # Skip drawer search under specific conditions:
@@ -1364,6 +1364,138 @@
       "id": "show_search",
       "label": "t:settings.search_icon",
       "default": true
+    },
+    {
+      "type": "select",
+      "id": "search_presentation",
+      "label": "Search display",
+      "options": [
+        {
+          "value": "button",
+          "label": "Search button"
+        },
+        {
+          "value": "field",
+          "label": "Input field"
+        }
+      ],
+      "default": "button",
+      "visible_if": "{{ section.settings.show_search }}"
+    },
+    {
+      "type": "text",
+      "id": "search_field_placeholder",
+      "label": "Placeholder",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "range",
+      "id": "search_field_width",
+      "label": "Width",
+      "min": 120,
+      "max": 360,
+      "step": 10,
+      "default": 220,
+      "unit": "px",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "range",
+      "id": "search_field_height",
+      "label": "Height",
+      "min": 36,
+      "max": 56,
+      "step": 2,
+      "default": 42,
+      "unit": "px",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "range",
+      "id": "search_field_radius",
+      "label": "Corner radius",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "default": 20,
+      "unit": "px",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "range",
+      "id": "search_field_border_width",
+      "label": "Border thickness",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "default": 1,
+      "unit": "px",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "range",
+      "id": "search_field_font_size",
+      "label": "Text size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "default": 14,
+      "unit": "px",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "range",
+      "id": "search_field_padding",
+      "label": "Side padding",
+      "min": 8,
+      "max": 24,
+      "step": 2,
+      "default": 12,
+      "unit": "px",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "color",
+      "id": "search_field_background",
+      "label": "Background",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "color",
+      "id": "search_field_text",
+      "label": "Text",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "color",
+      "id": "search_field_placeholder_color",
+      "label": "Placeholder color",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "color",
+      "id": "search_field_border",
+      "label": "Border color",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "color",
+      "id": "search_field_icon_color",
+      "label": "Icon color",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "color",
+      "id": "search_field_focus",
+      "label": "Focus outline color",
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "search_field_show_icon",
+      "label": "Show search icon",
+      "default": true,
+      "visible_if": "{{ section.settings.show_search and section.settings.search_presentation == 'field' }}"
     },
     {
       "type": "select",

@@ -7,11 +7,13 @@
 
   @example
   {% render 'search', style: 'default', class: 'custom-class', display_style: 'icon' %}
+  @param {object} [field_settings] - Header settings for the desktop search field.
 {%- enddoc -%}
 
 {% unless style == 'none' %}
+  {% assign search_label = 'content.search_input_label' | t %}
   <search-button
-    class="search-action{% if display_style == 'text' %} search-action--text{% endif %}{% if class != blank %} {{ class | strip }}{% endif %}"
+    class="search-action{% if field_settings.search_presentation == 'field' %} search-action--field{% endif %}{% if display_style == 'text' %} search-action--text{% endif %}{% if class != blank %} {{ class | strip }}{% endif %}"
   >
     <button
       on:click="#search-modal/showDialog"
@@ -27,6 +29,40 @@
         {{ 'icon-search.svg' | inline_asset_content }}
       </span>
     </button>
+  {% if field_settings.search_presentation == 'field' %}
+    {%- assign field_placeholder = field_settings.search_field_placeholder | default: search_label -%}
+    <form
+      class="header-search-field"
+      action="{{ routes.search_url }}"
+      method="get"
+      role="search"
+      aria-label="{{ search_label | escape }}"
+      style="
+        --header-search-width: {{ field_settings.search_field_width }}px;
+        --header-search-height: {{ field_settings.search_field_height }}px;
+        --header-search-radius: {{ field_settings.search_field_radius }}px;
+        --header-search-border-width: {{ field_settings.search_field_border_width }}px;
+        --header-search-font-size: {{ field_settings.search_field_font_size }}px;
+        --header-search-padding: {{ field_settings.search_field_padding }}px;
+        {% if field_settings.search_field_background != blank %}--header-search-background: {{ field_settings.search_field_background }};{% endif %}
+        {% if field_settings.search_field_text != blank %}--header-search-text: {{ field_settings.search_field_text }};{% endif %}
+        {% if field_settings.search_field_placeholder_color != blank %}--header-search-placeholder: {{ field_settings.search_field_placeholder_color }};{% endif %}
+        {% if field_settings.search_field_border != blank %}--header-search-border: {{ field_settings.search_field_border }};{% endif %}
+        {% if field_settings.search_field_icon_color != blank %}--header-search-icon: {{ field_settings.search_field_icon_color }};{% endif %}
+        {% if field_settings.search_field_focus != blank %}--header-search-focus: {{ field_settings.search_field_focus }};{% endif %}
+      "
+    >
+      <input name="q" type="search" value="{{ search.terms | escape }}" placeholder="{{ field_placeholder | escape }}" aria-label="{{ search_label | escape }}" required>
+      <input name="options[prefix]" type="hidden" value="last">
+      <button type="submit" aria-label="{{ search_label | escape }}">
+        {% if field_settings.search_field_show_icon %}
+          {{ 'icon-search.svg' | inline_asset_content }}
+        {% else %}
+          {{ 'content.search' | t }}
+        {% endif %}
+      </button>
+    </form>
+  {% endif %}
   </search-button>
 {% endunless %}
 
@@ -74,5 +110,75 @@
     [data-menu-style='menu'] .header__column--left .search-action--text {
       margin-inline: 0;
     }
+  }
+
+  .header-search-field {
+    display: none;
+  }
+
+  @media screen and (min-width: 750px) {
+    [data-menu-style='menu'] .search-action.search-action--field {
+      min-inline-size: 0;
+      margin-inline: 0;
+    }
+
+    [data-menu-style='menu'] .search-action--field > button {
+      display: none;
+    }
+
+    [data-menu-style='menu'] .header-search-field {
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+      inline-size: min(var(--header-search-width), 25vw);
+      min-block-size: var(--header-search-height);
+      padding-inline: var(--header-search-padding);
+      gap: var(--gap-xs, 6px);
+      border: var(--header-search-border-width) solid var(--header-search-border, var(--color-input-border));
+      border-radius: var(--header-search-radius);
+      background: var(--header-search-background, var(--color-input-background));
+      color: var(--header-search-text, var(--color-input-text));
+      font-size: var(--header-search-font-size);
+    }
+  }
+
+  .header-search-field:focus-within {
+    outline: 2px solid var(--header-search-focus, currentColor);
+    outline-offset: 2px;
+  }
+
+  .header-search-field input[type='search'] {
+    flex: 1;
+    inline-size: 100%;
+    min-inline-size: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+
+  .header-search-field input::placeholder {
+    color: var(--header-search-placeholder, currentColor);
+  }
+
+  .header-search-field button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-block-size: 28px;
+    min-inline-size: 28px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--header-search-icon, currentColor);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .header-search-field button svg {
+    inline-size: 18px;
+    block-size: 18px;
   }
 {% endstylesheet %}
